@@ -16,7 +16,7 @@ from src.dedup import (
 )
 from src.github_publisher import format_post_markdown
 from src.llm_client import extract_json_object, generate_structured_json
-from src.main import infer_flash_track, infer_long_track
+from src.main import infer_flash_track, infer_long_track, load_viral_playbook
 from src.news_fetcher import (
     NewsItem,
     extract_article_body_from_html,
@@ -190,6 +190,12 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         )
         self.assertEqual(ai_flash_count, 3)
         self.assertEqual(hot_flash_count, 7)
+
+    def test_load_viral_playbook(self) -> None:
+        from pathlib import Path
+        content = load_viral_playbook()
+        self.assertIn("高互动爆款母题", content)
+        self.assertEqual(load_viral_playbook(Path("/nonexistent/playbook.md")), "")
 
     def test_parse_domestic_hot_boards(self) -> None:
         tt_payload = {

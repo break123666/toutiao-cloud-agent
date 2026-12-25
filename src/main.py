@@ -5,7 +5,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .config import LEDGER_PATH, POSTS_DIR, PROMPTS_DIR, ROOT_DIR, load_config
+from .config import LEDGER_PATH, PLAYBOOK_PATH, POSTS_DIR, PROMPTS_DIR, ROOT_DIR, load_config
 from .dedup import (
     compute_slot_id,
     filter_fresh_news,
@@ -38,6 +38,12 @@ def infer_flash_track(now_bjt: datetime) -> str:
     if now_bjt.hour in (10, 14, 20):
         return "ai"
     return "hot"
+
+
+def load_viral_playbook(path: Path = PLAYBOOK_PATH, max_chars: int = 2200) -> str:
+    if not path.exists():
+        return ""
+    return path.read_text(encoding="utf-8").strip()[:max_chars]
 
 
 def slugify(text: str) -> str:
@@ -114,9 +120,16 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
         if track == "ai"
         else "财经民生与商业大事件（优先普通人切身钱包与生活痛点：养老金/社保/医保/消费税与个税、物业费/停车位/高速收费、存款利率/油价/黄金、新能源汽车与餐饮零售变局、知名企业财务与首富洗牌、重大国际经贸事件；严禁荐股和投资买卖指令）"
     )
+    playbook_text = load_viral_playbook()
+    playbook_block = (
+        f"以下是近期从今日头条真实高互动推荐流提炼的最新爆款学习手册（写作时必须吸收其高互动规律、避开扑街黑名单）：\n{playbook_text}\n\n"
+        if playbook_text
+        else ""
+    )
     user_prompt = (
         f"当前北京时间：{now_bjt.strftime('%Y年%m月%d日 %H:%M')}\n"
         f"本次赛道：{track_desc}\n\n"
+        f"{playbook_block}"
         f"以下近期已写过的选题严禁重复：\n{avoid_block}\n\n"
         f"以下是刚刚抓取的最新真实资讯候选（前几条已附原文摘录和同话题交叉报道），请优先挑选与普通人切身利益或强公共冲突最相关、素材最扎实的一条深挖：\n"
         f"- 严格基于素材事实写作，严禁编造数字和虚构人物故事；\n"
