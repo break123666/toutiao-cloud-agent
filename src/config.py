@@ -75,7 +75,7 @@ def load_config() -> AppConfig:
     gh_models_url = os.getenv("GITHUB_MODELS_URL", "https://models.github.ai/inference").rstrip("/")
     gh_models_raw = os.getenv(
         "GITHUB_MODELS_LIST",
-        "deepseek/deepseek-v3-0324,deepseek/deepseek-r1,openai/gpt-4o-mini",
+        "openai/gpt-4o-mini,deepseek/DeepSeek-V3-0324,deepseek/DeepSeek-R1",
     )
     if gh_token:
         for model_id in [m.strip() for m in gh_models_raw.split(",") if m.strip()]:

@@ -50,7 +50,12 @@ def _call_provider(
     headers = {
         "Authorization": f"Bearer {provider.api_key}",
         "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "toutiao-cloud-agent/1.0",
     }
+    if "models.github.ai" in provider.base_url:
+        headers["Accept"] = "application/vnd.github+json"
+        headers["X-GitHub-Api-Version"] = "2022-11-28"
     payload = json.dumps(
         {
             "model": provider.model,
@@ -68,7 +73,13 @@ def _call_provider(
         req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                raw_body = resp.read().decode("utf-8", errors="replace")
+                if not raw_body.strip():
+                    raise RuntimeError(f"Empty HTTP {resp.status} body from {url}")
+                try:
+                    data = json.loads(raw_body)
+                except json.JSONDecodeError as je:
+                    raise RuntimeError(f"Non-JSON HTTP {resp.status} response: {raw_body[:200]}") from je
             content = data["choices"][0]["message"]["content"]
             if not content:
                 raise RuntimeError("Empty content returned by LLM")
