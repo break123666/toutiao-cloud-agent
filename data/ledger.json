@@ -313,6 +313,23 @@
       "output_file": "posts/2026-12-25/articles/1906-日企禁员工不用AI干活-自家净利跌超八成.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/19"
+    },
+    {
+      "created_at": "2026-12-25T21:31:48+08:00",
+      "slot_id": "2026-12-25:long:21",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "智飞生物12月25日因5份定期报告财务不准确收重庆证监局警示函，4天前刚与GSK终止占营收33.47%的带状疱疹疫苗合作",
+      "title": "刚丢三成营收又收警示函！11.8万股东，智飞还扛得住吗",
+      "source_urls": [
+        "https://www.cls.cn/detail/2573017",
+        "https://www.thepaper.cn/newsDetail_forward_33070089",
+        "https://www.jwview.com/jingwei/html/m/12-25/702029.shtml"
+      ],
+      "output_file": "posts/2026-12-25/articles/2131-刚丢三成营收又收警示函-11-8万股东-智飞还扛得住吗.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/20"
     }
   ]
 }
