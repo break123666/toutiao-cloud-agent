@@ -133,6 +133,23 @@
       "output_file": "posts/2026-12-25/flash/1824-字节大模型原负责人吴永辉传离职返硅谷.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/8"
+    },
+    {
+      "created_at": "2026-12-25T18:33:45+08:00",
+      "slot_id": "2026-12-25:long:18",
+      "author": "cloud/modelscope:deepseek-ai/DeepSeek-V4.1-Flash-1017:auto",
+      "mode": "long",
+      "track": "hot",
+      "topic": "百余种新药进医保2027年元旦实施",
+      "title": "百余种新药进医保，元旦起患者自付怎么算",
+      "source_urls": [
+        "https://news.google.com/rss/articles/CBMicEFVX3lxTE1YbEZoT3lqZFdWMUt3MWVKSnVkRXo3Nm56bERfcHd1SFVzcmdBd05ZWXZlUUtXdnYzNXJEVTZCT1dPdmdlWDE2elRyNV92TlRETGtnLXV2Qzd1bGFKNTg3V3lYUEl1aHpOY2tuVDdEV1U?oc=5",
+        "https://news.google.com/rss/articles/CBMidEFVX3lxTE1hRFJiUXoweEhPckVHWTV4UGd5Xy1kYUc4YmViUGhVWU9oUkEteE0zMVMyY2hwQ0tRdC05QzROSklIdmtVaHE2TFQzSjNlcE9ZeHFERldCQ2JXN0x4RDI1MHlrZFBSYXozMm9Fdl9PdW1mX3Jl?oc=5",
+        "https://news.google.com/rss/articles/CBMif0FVX3lxTE4xMG9SU29RVXpTSldEMW9YcS03YnljX0hBR3pOdHAxWHRvNzk1TURRNFJiMG8zT1J0VUNvVUhXMjdITE5QQS1TU2lXNi1qTUd1Wm1qTllmZDRoNzN2RkVUR1UwQlZ2djBaeTU2dUpoY2o2d1BodHNfWlIzZlluUFE?oc=5"
+      ],
+      "output_file": "posts/2026-12-25/articles/1832-百余种新药进医保-元旦起患者自付怎么算.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/9"
     }
   ]
 }
