@@ -1,10 +1,7 @@
 name: Realtime AI Flash News (Every 2h -> GitHub Native)
 
 on:
-  schedule:
-    # 北京时间 (UTC+8): 08:35, 10:35, 12:35, 14:35, 16:35, 18:35, 20:35, 22:35
-    # 比本机 Antigravity (:20) 晚 15 分钟：电脑开机时本机已写完自动跳过；电脑关机时云端自动接棒
-    - cron: '35 0,2,4,6,8,10,12,14 * * *'
+  # 已按用户要求暂停云端 DeepSeek 自动定时写稿，改由本机 Antigravity 独家供稿；如需云端应急可手动触发 workflow_dispatch
   workflow_dispatch:
     inputs:
       dry_run:

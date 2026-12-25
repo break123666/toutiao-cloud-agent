@@ -1,10 +1,7 @@
 name: Daily 5 Toutiao Long Articles (GitHub Native)
 
 on:
-  schedule:
-    # 北京时间 (UTC+8): 08:15 / 11:15 / 14:15 / 18:15 / 21:15
-    # 比本机 Antigravity 晚 15 分钟：电脑开机本机已写完并占槽时自动跳过；电脑关机时云端自动顶上
-    - cron: '15 0,3,6,10,13 * * *'
+  # 已按用户要求暂停云端 DeepSeek 自动定时写稿，改由本机 Antigravity 独家供稿；如需云端应急可手动触发 workflow_dispatch
   workflow_dispatch:
     inputs:
       track:
