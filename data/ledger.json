@@ -492,6 +492,22 @@
       "output_file": "posts/2026-12-25/articles/2218-存款利率跌到1-25-越拼命省小钱的人-为何越穷.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/30"
+    },
+    {
+      "created_at": "2026-12-25T22:18:48+08:00",
+      "slot_id": "2026-12-25:long:22",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "ai",
+      "topic": "2026年12月25岁女CEO管5到8个AI智能体反倒每周多加班5至10小时，用认知切换税与帕金森定律拆穿35+职场伪勤奋陷阱",
+      "title": "用AI反而每周多加班10小时！职场越听话，越先被裁？",
+      "source_urls": [
+        "https://www.ithome.com/1/047/298.htm",
+        "https://m.36kr.com/p/4035694340723591"
+      ],
+      "output_file": "posts/2026-12-25/articles/2218-用AI反而每周多加班10小时-职场越听话-越先被裁.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/31"
     }
   ]
 }
