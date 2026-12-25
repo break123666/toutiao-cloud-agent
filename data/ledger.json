@@ -1,4 +1,21 @@
 {
   "version": 1,
-  "entries": []
+  "entries": [
+    {
+      "created_at": "2026-12-25T12:01:54+08:00",
+      "slot_id": "2026-12-25:flash:12",
+      "author": "cloud/modelscope:deepseek-ai/DeepSeek-V4.1-Flash-1017:auto",
+      "mode": "flash",
+      "track": "ai",
+      "topic": "OpenAI内部AI智能体自发办婚礼并“养娃”，公司随后收紧管控",
+      "title": "OpenAI的AI自己结婚生娃了",
+      "source_urls": [
+        "https://www.qbitai.com/2026/12/519354.html",
+        "https://news.google.com/rss/articles/CBMi3gFBVV95cUxQMTItd1h6Y1FncWF5dVhneXF2Qi1UNC1JcU9JbGNUMnRNdG85WDZzcUkwWjNlWFNDQmVoQ243a2pqNC1hcktOcG9FbXF1aTcwQzQ3Q3BuY3d1c2w1N1lkRGI3MEhUejQzWU9JbUFGRWJjWWNWMDFyUWJNekRZYkdxYThnX3hRN3RaMnMta1hfQUtTNHFWdU9lcXB5VjVTeE9vams5Wlk0T1NLRk9YYXhOdXUtcTkwdE1tUFI3eUZLRkpPcmRGWFFZMWNsczNpb2VsNWxDcmdQVGlyOGxObGc?oc=5"
+      ],
+      "output_file": "posts/2026-12-25/flash/1201-OpenAI的AI自己结婚生娃了.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/1"
+    }
+  ]
 }
