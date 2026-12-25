@@ -346,6 +346,22 @@
       "output_file": "posts/2026-12-25/articles/2145-内存暴涨300-AI越发达-明年电脑手机为何越贵.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/21"
+    },
+    {
+      "created_at": "2026-12-25T21:46:00+08:00",
+      "slot_id": "2026-12-25:long:21",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "央行12月25日发布储值账户运营II类预付卡管理办法废止14年旧规，剖析浮存金与期限错配及单多用途预付卡监管边界",
+      "title": "办卡就跑路为何屡禁不止？撕开预付制背后的无息生意",
+      "source_urls": [
+        "https://news.ifeng.com/c/8z9DkYRBkrY",
+        "https://www.stcn.com/article/detail/4396502.html"
+      ],
+      "output_file": "posts/2026-12-25/articles/2145-办卡就跑路为何屡禁不止-撕开预付制背后的无息生意.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/22"
     }
   ]
 }
