@@ -199,6 +199,22 @@
       "output_file": "posts/2026-12-25/articles/1838-卖爆700万副突遭禁售-Meta眼镜不准录人喂AI.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/12"
+    },
+    {
+      "created_at": "2026-12-25T18:51:55+08:00",
+      "slot_id": "2026-12-25:long:19",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2027年1月1日起小汽车摩托车调整为零售环节征收消费税",
+      "title": "7天后买车改零售征税，4S店装潢避税堵死，会涨价吗",
+      "source_urls": [
+        "http://www.ce.cn/xwzx/gnsz/gdxw/202612/t20261225_3341702.shtml",
+        "http://finance.people.com.cn/n1/2026/1221/c1004-40854665.html"
+      ],
+      "output_file": "posts/2026-12-25/articles/1851-7天后买车改零售征税-4S店装潢避税堵死-会涨价吗.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/13"
     }
   ]
 }
