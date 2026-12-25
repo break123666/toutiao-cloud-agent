@@ -98,6 +98,26 @@
       "output_file": "posts/2026-12-25/flash/1623-韩国海关疑遭AI网攻-86万人信息恐泄.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/6"
+    },
+    {
+      "created_at": "2026-12-25T18:06:27+08:00",
+      "slot_id": "2026-12-25:long:18",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "本田正式终止与通用近27年现有合作并停产Prologue，同期大众首次向海外出口在华开发新能源车ID.ERA 9X越南上市",
+      "title": "散伙了！本田停产北美纯电，大众却在越南卖77万",
+      "source_urls": [
+        "https://www.chinanews.com.cn/cj/2026/12-25/10754690.shtml",
+        "https://carsauce.com/news/honda-prologue-production-ends-gm-joint-projects-nissan",
+        "https://global.honda/en/newsroom/news/2026/c260120beng.html",
+        "https://www.cfodive.com/news/gm-cfo-looks-ev-restructuring-work-behind-auto/825818/",
+        "https://carfigures.com/us-market-brand/honda/prologue",
+        "https://www.ithome.com/1/046/895.htm"
+      ],
+      "output_file": "posts/2026-12-25/articles/1806-散伙了-本田停产北美纯电-大众却在越南卖77万.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/7"
     }
   ]
 }
