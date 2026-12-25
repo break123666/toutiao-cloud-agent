@@ -116,7 +116,7 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
         system_prompt=system_prompt,
         user_prompt=user_prompt,
         temperature=0.72,
-        max_tokens=4096 if mode == "long" else 1400,
+        max_tokens=8192 if mode == "long" else 2048,
     )
 
     topic = str(result.get("selected_topic_title") or "").strip()

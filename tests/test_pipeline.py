@@ -111,10 +111,10 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertTrue(is_similar_topic("华为盘古算子库开源提速3.5倍", "华为盘古算子库开源提速3.5倍！"))
 
     def test_extract_json_with_think_and_fence(self) -> None:
-        raw = '<think>reasoning here</think>\n```json\n{"headline":"测试标题","body_text":"正文内容"}\n```'
+        raw = '<think>reasoning here</think>\n```json\n{"headline":"测试标题","body_text":"第一行\n第二行"}\n```'
         parsed = extract_json_object(raw)
         self.assertEqual(parsed["headline"], "测试标题")
-        self.assertEqual(parsed["body_text"], "正文内容")
+        self.assertIn("第二行", parsed["body_text"])
 
     def test_llm_multi_provider_fallback(self) -> None:
         providers = [

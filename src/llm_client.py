@@ -13,25 +13,34 @@ from .config import LLMProvider
 def extract_json_object(raw_text: str) -> dict[str, Any]:
     cleaned = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.S | re.I).strip()
 
-    fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, flags=re.S | re.I)
+    fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, flags=re.S | re.I)
     if fence:
         cleaned = fence.group(1).strip()
 
-    try:
-        parsed = json.loads(cleaned)
-        if isinstance(parsed, dict):
-            return parsed
-    except json.JSONDecodeError:
-        pass
+    for strict in (True, False):
+        try:
+            parsed = json.loads(cleaned, strict=strict)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
 
     start = cleaned.find("{")
     end = cleaned.rfind("}")
     if start != -1 and end > start:
-        parsed = json.loads(cleaned[start : end + 1])
-        if isinstance(parsed, dict):
-            return parsed
+        snippet = cleaned[start : end + 1]
+        for strict in (True, False):
+            try:
+                parsed = json.loads(snippet, strict=strict)
+                if isinstance(parsed, dict):
+                    return parsed
+            except json.JSONDecodeError:
+                pass
 
-    raise ValueError(f"Model output is not a valid JSON object: {cleaned[:300]}")
+    raise ValueError(
+        f"Model output is not a valid JSON object (len={len(cleaned)}): "
+        f"HEAD={cleaned[:200]!r} ... TAIL={cleaned[-200:]!r}"
+    )
 
 
 def _call_provider(
@@ -40,8 +49,8 @@ def _call_provider(
     user_prompt: str,
     *,
     temperature: float = 0.7,
-    max_tokens: int = 4096,
-    retries: int = 1,
+    max_tokens: int = 8192,
+    retries: int = 2,
 ) -> str:
     if not provider.api_key:
         raise RuntimeError(f"Missing API key for provider '{provider.name}'")
@@ -72,7 +81,7 @@ def _call_provider(
     for attempt in range(retries + 1):
         req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
         try:
-            with urllib.request.urlopen(req, timeout=120) as resp:
+            with urllib.request.urlopen(req, timeout=180) as resp:
                 raw_body = resp.read().decode("utf-8", errors="replace")
                 if not raw_body.strip():
                     raise RuntimeError(f"Empty HTTP {resp.status} body from {url}")
@@ -80,7 +89,11 @@ def _call_provider(
                     data = json.loads(raw_body)
                 except json.JSONDecodeError as je:
                     raise RuntimeError(f"Non-JSON HTTP {resp.status} response: {raw_body[:200]}") from je
-            content = data["choices"][0]["message"]["content"]
+            choice = data["choices"][0]
+            content = choice["message"]["content"]
+            finish_reason = choice.get("finish_reason")
+            if finish_reason == "length":
+                print(f"[llm_client] warning: {provider.model} hit max_tokens={max_tokens} (finish_reason=length)")
             if not content:
                 raise RuntimeError("Empty content returned by LLM")
             return content
