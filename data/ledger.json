@@ -150,6 +150,22 @@
       "output_file": "posts/2026-12-25/articles/1832-百余种新药进医保-元旦起患者自付怎么算.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/9"
+    },
+    {
+      "created_at": "2026-12-25T18:37:59+08:00",
+      "slot_id": "2026-12-25:long:19",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2026年12月24日24时国内油价年内最后一跌，汽油降275元每吨，全年25轮调价定格14涨8跌3搁浅",
+      "title": "92号汽油重回7元，全年14涨8跌，私家车一年多花多少？",
+      "source_urls": [
+        "http://finance.people.com.cn/n1/2026/1224/c1004-40857428.html",
+        "https://m.36kr.com/p/4126920988515075"
+      ],
+      "output_file": "posts/2026-12-25/articles/1837-92号汽油重回7元-全年14涨8跌-私家车一年多花多少.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/10"
     }
   ]
 }
