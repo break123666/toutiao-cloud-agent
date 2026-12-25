@@ -66,6 +66,22 @@
       "output_file": "posts/2026-12-25/articles/1405-新协议跌到28-年薪砍剩1美元-英伟达最怕的不是禁令.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/4"
+    },
+    {
+      "created_at": "2026-12-25T14:27:21+08:00",
+      "slot_id": "2026-12-25:flash:14",
+      "author": "local-antigravity",
+      "mode": "flash",
+      "track": "ai",
+      "topic": "IDC发布2026上半年中国AI云市场规模达609.7亿元，同比增长123%",
+      "title": "半年609.7亿！中国AI云暴涨123%",
+      "source_urls": [
+        "https://www.ithome.com/1/047/335.htm",
+        "https://www.idc.com/resource-center/blog/2030%E5%B9%B4%E4%B8%AD%E5%9B%BDai%E4%BA%91%E5%B8%82%E5%9C%BA%E5%B0%86%E8%BF%88%E5%90%91%E4%B8%87%E4%BA%BF%E8%A7%84%E6%A8%A1%EF%BC%9A2026h1%E8%A7%84%E6%A8%A1609-7%E4%BA%BF%E5%85%83%E3%80%81%E5%90%8C/"
+      ],
+      "output_file": "posts/2026-12-25/flash/1427-半年609-7亿-中国AI云暴涨123.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/5"
     }
   ]
 }
