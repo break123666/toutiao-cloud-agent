@@ -441,6 +441,22 @@
       "output_file": "posts/2026-12-25/articles/2201-方向盘加热只给试用2次-买断的车凭啥按月交租.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/27"
+    },
+    {
+      "created_at": "2026-12-25T22:02:26+08:00",
+      "slot_id": "2026-12-25:long:22",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2026年底德国制造巨头博世裁员2.2万大众35小时工作制谈崩引发2027年1月罢工，用棘轮效应与创新者窘境剖析欧洲工业困局",
+      "title": "博世裁2.2万、大众闹罢工，德国高福利三根柱子松了",
+      "source_urls": [
+        "https://www.yicai.com/news/103249399.html",
+        "https://m.36kr.com/p/3746321180918530"
+      ],
+      "output_file": "posts/2026-12-25/articles/2202-博世裁2-2万-大众闹罢工-德国高福利三根柱子松了.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/28"
     }
   ]
 }
