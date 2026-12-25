@@ -16,6 +16,21 @@
       "output_file": "posts/2026-12-25/flash/1201-OpenAI的AI自己结婚生娃了.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/1"
+    },
+    {
+      "created_at": "2026-12-25T12:22:52+08:00",
+      "slot_id": "2026-12-25:flash:12",
+      "author": "local-antigravity",
+      "mode": "flash",
+      "track": "ai",
+      "topic": "马斯克宣布Grok 4.8改用1.8万亿参数循环模型，3.6万亿参数模型已启动训练",
+      "title": "马斯克急换Grok4.8：押注循环架构",
+      "source_urls": [
+        "https://tech.ifeng.com/c/8z8OeBgW4xb"
+      ],
+      "output_file": "posts/2026-12-25/flash/1222-马斯克急换Grok4-8-押注循环架构.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/2"
     }
   ]
 }
