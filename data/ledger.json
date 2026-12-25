@@ -31,6 +31,22 @@
       "output_file": "posts/2026-12-25/flash/1222-马斯克急换Grok4-8-押注循环架构.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/2"
+    },
+    {
+      "created_at": "2026-12-25T13:37:53+08:00",
+      "slot_id": "2026-12-25:long:14",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "绿地控股股价跌破1元三大股东承诺退市后继续增持8375万元",
+      "title": "欠债9627亿、股价跌到0.98元！上海两大国资连夜出手：就算退市也照买",
+      "source_urls": [
+        "https://www.eastmoney.com",
+        "https://www.xinhuanet.com"
+      ],
+      "output_file": "posts/2026-12-25/articles/1337-欠债9627亿-股价跌到0-98元-上海两大国资连夜出手-就算退.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/3"
     }
   ]
 }
