@@ -279,6 +279,22 @@
       "output_file": "posts/2026-12-25/articles/1900-法拍9成流拍-空置超3000万-地下车位为何没人买了.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/17"
+    },
+    {
+      "created_at": "2026-12-25T19:01:18+08:00",
+      "slot_id": "2026-12-25:long:19",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "ai",
+      "topic": "2026无人驾驶出租车破2300万单单车造价降进20万，对租车行驾校车险产业链冲击",
+      "title": "无人车破2300万单，除了司机，还有三类人饭碗更危险",
+      "source_urls": [
+        "https://www.cls.cn",
+        "https://36kr.com"
+      ],
+      "output_file": "posts/2026-12-25/articles/1901-无人车破2300万单-除了司机-还有三类人饭碗更危险.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/18"
     }
   ]
 }
