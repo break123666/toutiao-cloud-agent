@@ -166,6 +166,22 @@
       "output_file": "posts/2026-12-25/articles/1837-92号汽油重回7元-全年14涨8跌-私家车一年多花多少.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/10"
+    },
+    {
+      "created_at": "2026-12-25T18:38:12+08:00",
+      "slot_id": "2026-12-25:long:19",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2026年底20余省公布养老金计发基数启动重算补发，叠加2027年1月1日第117号令3.8万亿社保基金新规施行",
+      "title": "20多省养老金基数落地，有人补几百有人上千，差在哪？",
+      "source_urls": [
+        "https://rst.ln.gov.cn/rst/zxzx/gsgg/2026112414553739282/index.shtml",
+        "https://feng.ifeng.com/c/8z1BL8wEQRy"
+      ],
+      "output_file": "posts/2026-12-25/articles/1838-20多省养老金基数落地-有人补几百有人上千-差在哪.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/11"
     }
   ]
 }
