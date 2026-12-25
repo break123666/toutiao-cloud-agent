@@ -1,12 +1,22 @@
-name: Realtime AI Flash News (Every 2h -> GitHub Native)
+name: Daily 10 Toutiao Hot Flash Posts (GitHub Native)
 
 on:
   schedule:
-    # 北京时间 (UTC+8): 08:35, 10:35, 12:35, 14:35, 16:35, 18:35, 20:35, 22:35
+    # 北京时间 (UTC+8) 共 10 篇/天（7 篇全网热点/民生短评 + 3 篇大众 AI 快讯）：
+    # BJT 08:35, 09:35, 10:35, 12:35, 14:35, 16:35, 18:35, 19:35, 20:35, 22:35
     # 比本机 Antigravity (:20) 晚 15 分钟：电脑开机时本机已写完自动跳过；电脑关机时云端自动接棒
-    - cron: '35 0,2,4,6,8,10,12,14 * * *'
+    - cron: '35 0,1,2,4,6,8,10,11,12,14 * * *'
   workflow_dispatch:
     inputs:
+      track:
+        description: '选择微头条赛道 (auto 按北京时间自动分配 / hot / ai)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - hot
+          - ai
       dry_run:
         description: '仅试跑不发 Issue 不提交'
         required: false
@@ -34,7 +44,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Generate AI flash news and publish GitHub Issue
+      - name: Generate hot/AI flash post and publish GitHub Issue
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -46,6 +56,7 @@ jobs:
           FALLBACK_LLM_MODEL: ${{ secrets.FALLBACK_LLM_MODEL }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
         run: |
+          TRACK="${{ github.event.inputs.track || 'auto' }}"
           FLAGS=""
           if [ "${{ github.event_name }}" = "schedule" ]; then
             FLAGS="$FLAGS --skip-if-slot-done"
@@ -53,7 +64,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
             FLAGS="$FLAGS --dry-run"
           fi
-          python -m src.main --mode flash $FLAGS
+          python -m src.main --mode flash --track "$TRACK" $FLAGS
 
       - name: Commit post archive and updated ledger
         if: ${{ github.event.inputs.dry_run != 'true' }}

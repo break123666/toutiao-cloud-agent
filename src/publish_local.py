@@ -10,7 +10,7 @@ from pathlib import Path
 from .config import LEDGER_PATH, POSTS_DIR, ROOT_DIR, load_config
 from .dedup import compute_slot_id, load_ledger, record_entry, save_ledger
 from .github_publisher import create_github_issue, format_post_markdown
-from .main import infer_long_track, slugify
+from .main import infer_flash_track, infer_long_track, slugify
 
 BJT = timezone(timedelta(hours=8))
 
@@ -49,7 +49,10 @@ def publish_local(
     date_str = now_bjt.strftime("%Y-%m-%d")
     time_str = now_bjt.strftime("%H%M")
     slot_id = compute_slot_id(mode, now_bjt)
-    resolved_track = "ai" if mode == "flash" else (infer_long_track(now_bjt) if track == "auto" else track)
+    if track == "auto":
+        resolved_track = infer_flash_track(now_bjt) if mode == "flash" else infer_long_track(now_bjt)
+    else:
+        resolved_track = track
 
     body_md = body_file.read_text(encoding="utf-8").strip()
     if mode == "long":
@@ -59,9 +62,14 @@ def publish_local(
         labels = ["头条长文", track_label, "本机Antigravity"]
         subdir = POSTS_DIR / date_str / "articles"
     else:
-        badge = "AI微头条快讯（Antigravity 本机优先）"
-        issue_title = f"[AI微头条] {title}"
-        labels = ["AI微头条快讯", "AI科技", "本机Antigravity"]
+        if resolved_track == "ai":
+            badge = "AI微头条快讯（Antigravity 本机优先）"
+            issue_title = f"[AI微头条] {title}"
+            labels = ["AI微头条快讯", "AI科技", "本机Antigravity"]
+        else:
+            badge = "热点微头条（Antigravity 本机优先）"
+            issue_title = f"[热点微头条] {title}"
+            labels = ["热点微头条", "财经民生", "本机Antigravity"]
         subdir = POSTS_DIR / date_str / "flash"
 
     post_markdown = format_post_markdown(

@@ -11,16 +11,31 @@ from .news_fetcher import NewsItem
 
 BJT = timezone(timedelta(hours=8))
 
-LONG_SLOTS = (7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)
-FLASH_SLOTS = (8, 10, 12, 14, 16, 18, 20, 22)
+LONG_SLOTS: tuple[tuple[int, int], ...] = (
+    (7, 0), (8, 0), (8, 30), (9, 0), (10, 0), (11, 0),
+    (12, 0), (12, 30), (13, 0), (14, 0), (15, 0), (16, 0),
+    (17, 0), (18, 0), (18, 30), (19, 0), (20, 0), (20, 30),
+    (21, 0), (22, 0),
+)
+FLASH_SLOTS: tuple[tuple[int, int], ...] = (
+    (8, 20), (9, 20), (10, 20), (12, 20), (14, 20),
+    (16, 20), (18, 20), (19, 20), (20, 20), (22, 20),
+)
 
 
 def compute_slot_id(mode: str, now_bjt: datetime) -> str:
-    """Map current Beijing timestamp to its nearest scheduled slot (shared by local Antigravity and cloud GitHub Actions)."""
+    """Map current Beijing timestamp to its scheduled slot (shared by local Antigravity and cloud GitHub Actions)."""
     slots = LONG_SLOTS if mode == "long" else FLASH_SLOTS
-    # Snap to nearest slot hour so local :00 and cloud :15 (or local :20 and cloud :35) share the exact same slot_id
-    nearest_hour = min(slots, key=lambda h: abs((now_bjt.hour + now_bjt.minute / 60.0) - h))
-    return f"{now_bjt.strftime('%Y-%m-%d')}:{mode}:{nearest_hour:02d}"
+    now_mins = now_bjt.hour * 60 + now_bjt.minute
+    # Anchor to the latest slot that has already started (with 3-minute early-fire tolerance),
+    # so local :00/:30 and cloud :15/:45 (or local :20 and cloud :35, even with runner delay) share one exact slot_id.
+    eligible = [s for s in slots if (s[0] * 60 + s[1]) <= now_mins + 3]
+    hour, minute = eligible[-1] if eligible else slots[0]
+    if mode == "flash" or minute == 0:
+        slot_key = f"{hour:02d}"
+    else:
+        slot_key = f"{hour:02d}{minute:02d}"
+    return f"{now_bjt.strftime('%Y-%m-%d')}:{mode}:{slot_key}"
 
 
 def is_slot_done(ledger: dict[str, Any], slot_id: str) -> dict[str, Any] | None:
@@ -42,7 +57,7 @@ def load_ledger(path: Path) -> dict[str, Any]:
 
 def save_ledger(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    data["entries"] = data.get("entries", [])[-400:]
+    data["entries"] = data.get("entries", [])[-600:]
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 

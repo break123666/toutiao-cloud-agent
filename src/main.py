@@ -23,10 +23,19 @@ BJT = timezone(timedelta(hours=8))
 
 
 def infer_long_track(now_bjt: datetime) -> str:
-    # 每日 15 篇长文（07:00–21:00 每小时 1 篇），按头条实测流量分配：
-    # 10 篇/天 -> hot (07,08,09,11,12,13,15,17,18,20 点：财经民生、钱包物价、社保养老、汽车与商业大事件)
-    # 5 篇/天  -> ai  (10,14,16,19,21 点：泛大众 AI 科技——巨头博弈/隐私就业冲击/消费级硬突破)
-    if now_bjt.hour in (10, 14, 16, 19, 21):
+    # 每日 20 篇长文（07:00–22:00 共 16 个整点 + 08:30/12:30/18:30/20:30 四个高峰半点）：
+    # 15 篇/天 -> hot（财经民生、钱包税改、物业车位、汽车与消费洗牌、商业大事件）
+    # 5 篇/天  -> ai （10:00, 14:00, 16:00, 19:00, 21:00：泛大众 AI 科技——巨头博弈/饭碗冲击/消费级硬突破）
+    if now_bjt.hour in (10, 14, 16, 19, 21) and now_bjt.minute < 28:
+        return "ai"
+    return "hot"
+
+
+def infer_flash_track(now_bjt: datetime) -> str:
+    # 每日 10 篇热点微头条（08/09/10/12/14/16/18/19/20/22 点的 :20/:35）：
+    # 7 篇/天 -> hot（08,09,12,16,18,19,22：头条热榜/财经民生/生活痛点高互动短评）
+    # 3 篇/天 -> ai （10,14,20：大众秒懂 AI 实时快讯）
+    if now_bjt.hour in (10, 14, 20):
         return "ai"
     return "hot"
 
@@ -61,7 +70,10 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
     time_str = now_bjt.strftime("%H%M")
     slot_id = compute_slot_id(mode, now_bjt)
 
-    track = "ai" if mode == "flash" else (infer_long_track(now_bjt) if track_arg == "auto" else track_arg)
+    if track_arg == "auto":
+        track = infer_flash_track(now_bjt) if mode == "flash" else infer_long_track(now_bjt)
+    else:
+        track = track_arg
     print(f"[main] BJT={now_bjt.isoformat(timespec='seconds')} mode={mode} track={track} slot={slot_id} dry_run={dry_run}")
 
     ledger = load_ledger(LEDGER_PATH)
@@ -91,7 +103,10 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
     recent_titles = [e.get("topic") or e.get("title", "") for e in recent_entries(ledger, days=lookback_days)[-15:]]
     avoid_block = "\n".join(f"- {t}" for t in recent_titles if t) or "（暂无）"
 
-    prompt_file = PROMPTS_DIR / ("ai_flash_system.md" if mode == "flash" else "long_article_system.md")
+    if mode == "long":
+        prompt_file = PROMPTS_DIR / "long_article_system.md"
+    else:
+        prompt_file = PROMPTS_DIR / ("ai_flash_system.md" if track == "ai" else "hot_flash_system.md")
     system_prompt = prompt_file.read_text(encoding="utf-8")
 
     track_desc = (
@@ -131,12 +146,17 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
         labels = ["头条长文", track_label, "云端自动兜底"]
         subdir = POSTS_DIR / date_str / "articles"
     else:
-        title = str(result.get("headline") or topic or "实时AI快讯").strip()
+        title = str(result.get("headline") or topic or "今日热点微头条").strip()
         alt_titles = []
         body_md = str(result.get("body_text") or "").strip()
-        badge = "AI微头条快讯（云端自动兜底）"
-        issue_title = f"[AI微头条] {title}"
-        labels = ["AI微头条快讯", "AI科技", "云端自动兜底"]
+        if track == "ai":
+            badge = "AI微头条快讯（云端自动兜底）"
+            issue_title = f"[AI微头条] {title}"
+            labels = ["AI微头条快讯", "AI科技", "云端自动兜底"]
+        else:
+            badge = "热点微头条（云端自动兜底）"
+            issue_title = f"[热点微头条] {title}"
+            labels = ["热点微头条", "财经民生", "云端自动兜底"]
         subdir = POSTS_DIR / date_str / "flash"
 
     if not body_md:

@@ -5,10 +5,18 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from src.config import LLMProvider
-from src.dedup import compute_slot_id, filter_fresh_news, is_similar_topic, is_slot_done, record_entry
+from src.dedup import (
+    FLASH_SLOTS,
+    LONG_SLOTS,
+    compute_slot_id,
+    filter_fresh_news,
+    is_similar_topic,
+    is_slot_done,
+    record_entry,
+)
 from src.github_publisher import format_post_markdown
 from src.llm_client import extract_json_object, generate_structured_json
-from src.main import infer_long_track
+from src.main import infer_flash_track, infer_long_track
 from src.news_fetcher import (
     NewsItem,
     extract_article_body_from_html,
@@ -66,10 +74,20 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertNotIn("var x=1", body)
 
     def test_slot_id_matches_between_local_and_cloud_offset(self) -> None:
+        self.assertEqual(len(LONG_SLOTS), 20)
+        self.assertEqual(len(FLASH_SLOTS), 10)
+
         local_slot = compute_slot_id("long", datetime(2026, 12, 25, 8, 0, tzinfo=BJT))
         cloud_slot = compute_slot_id("long", datetime(2026, 12, 25, 8, 15, tzinfo=BJT))
+        delayed_cloud = compute_slot_id("long", datetime(2026, 12, 25, 8, 24, tzinfo=BJT))
         self.assertEqual(local_slot, "2026-12-25:long:08")
         self.assertEqual(local_slot, cloud_slot)
+        self.assertEqual(local_slot, delayed_cloud)
+
+        peak_local = compute_slot_id("long", datetime(2026, 12, 25, 8, 30, tzinfo=BJT))
+        peak_cloud = compute_slot_id("long", datetime(2026, 12, 25, 8, 45, tzinfo=BJT))
+        self.assertEqual(peak_local, "2026-12-25:long:0830")
+        self.assertEqual(peak_local, peak_cloud)
 
         flash_local = compute_slot_id("flash", datetime(2026, 12, 25, 14, 20, tzinfo=BJT))
         flash_cloud = compute_slot_id("flash", datetime(2026, 12, 25, 14, 35, tzinfo=BJT))
@@ -160,6 +178,18 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 18, 0, tzinfo=BJT)), "hot")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 19, 0, tzinfo=BJT)), "ai")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 21, 0, tzinfo=BJT)), "ai")
+        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 18, 30, tzinfo=BJT)), "hot")
+        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 22, 0, tzinfo=BJT)), "hot")
+
+        # 10 flash slots = 7 hot + 3 ai
+        ai_flash_count = sum(
+            1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "ai"
+        )
+        hot_flash_count = sum(
+            1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "hot"
+        )
+        self.assertEqual(ai_flash_count, 3)
+        self.assertEqual(hot_flash_count, 7)
 
     def test_parse_domestic_hot_boards(self) -> None:
         tt_payload = {
