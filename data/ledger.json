@@ -247,6 +247,22 @@
       "output_file": "posts/2026-12-25/articles/1900-新能源保费贵近一倍-电车省的油钱够交保费吗-算清了.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/15"
+    },
+    {
+      "created_at": "2026-12-25T19:00:55+08:00",
+      "slot_id": "2026-12-25:long:19",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2026山姆中国73店年销冲2000亿付费会员破1070万，普通家庭办卡账本拆解",
+      "title": "千万人花260元逛山姆！是真省钱还是智商税，算清了",
+      "source_urls": [
+        "https://www.163.com",
+        "https://www.ifeng.com"
+      ],
+      "output_file": "posts/2026-12-25/articles/1900-千万人花260元逛山姆-是真省钱还是智商税-算清了.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/16"
     }
   ]
 }
