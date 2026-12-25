@@ -295,6 +295,24 @@
       "output_file": "posts/2026-12-25/articles/1901-无人车破2300万单-除了司机-还有三类人饭碗更危险.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/18"
+    },
+    {
+      "created_at": "2026-12-25T19:06:33+08:00",
+      "slot_id": "2026-12-25:long:19",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "ai",
+      "topic": "日本AI翻译公司MetaReal正式实施作业禁止令禁止员工不用AI干活，财报净利跌83.9%叠加全球AI裁员与返聘潮",
+      "title": "日企禁员工不用AI干活，自家净利跌超八成",
+      "source_urls": [
+        "https://www.businessinsider.com/japanese-firm-mandate-ai-do-work-employees-careers-automated-metareal-2026-12",
+        "https://www.metareal.jp/download/2026041401.pdf",
+        "https://www.challengergray.com/blog/challenger-report-november-2026-job-cut-plans-rise-71/",
+        "https://www.stcn.com/article/detail/4377689.html"
+      ],
+      "output_file": "posts/2026-12-25/articles/1906-日企禁员工不用AI干活-自家净利跌超八成.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/19"
     }
   ]
 }
