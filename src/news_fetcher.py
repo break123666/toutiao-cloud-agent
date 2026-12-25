@@ -28,6 +28,7 @@ AI_FEEDS: list[tuple[str, str]] = [
         "GoogleNews-AI-EN",
         "https://news.google.com/rss/search?q=(OpenAI+OR+Anthropic+OR+DeepSeek+OR+Nvidia+AI+OR+Gemini+AI)+when:1d&hl=en-US&gl=US&ceid=US:en",
     ),
+    ("IT之家", "https://www.ithome.com/rss/"),
     ("量子位", "https://www.qbitai.com/feed"),
     ("TechCrunch-AI", "https://techcrunch.com/category/artificial-intelligence/feed/"),
     ("36氪", "https://36kr.com/feed"),
@@ -36,11 +37,15 @@ AI_FEEDS: list[tuple[str, str]] = [
 HOT_FEEDS: list[tuple[str, str]] = [
     (
         "GoogleNews-民生钱包-CN",
-        "https://news.google.com/rss/search?q=%E5%85%BB%E8%80%81%E9%87%91+OR+%E5%8C%BB%E4%BF%9D+OR+%E5%AD%98%E6%AC%BE%E5%88%A9%E7%8E%87+OR+%E6%B2%B9%E4%BB%B7+OR+%E7%A4%BE%E4%BF%9D+OR+%E6%B6%88%E8%B4%B9%E7%89%A9%E4%BB%B7+OR+%E7%BD%91%E7%BA%A6%E8%BD%A6+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        "https://news.google.com/rss/search?q=%E5%85%BB%E8%80%81%E9%87%91+OR+%E5%8C%BB%E4%BF%9D+OR+%E5%AD%98%E6%AC%BE%E5%88%A9%E7%8E%87+OR+%E6%B2%B9%E4%BB%B7+OR+%E7%A4%BE%E4%BF%9D+OR+%E6%B6%88%E8%B4%B9%E7%A8%8E+OR+%E4%B8%AA%E7%A8%8E+OR+%E6%88%BF%E8%B4%B7+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    ),
+    (
+        "GoogleNews-民生痛点-CN",
+        "https://news.google.com/rss/search?q=%E7%89%A9%E4%B8%9A%E8%B4%B9+OR+%E5%81%9C%E8%BD%A6%E4%BD%8D+OR+%E9%AB%98%E9%80%9F%E5%85%8D%E8%B4%B9+OR+%E9%A4%90%E9%A5%AE%E5%85%B3%E5%BA%97+OR+%E9%BB%84%E9%87%91%E4%BB%B7%E6%A0%BC+OR+%E8%A3%81%E5%91%98+OR+%E7%BD%91%E7%BA%A6%E8%BD%A6+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
     ),
     (
         "GoogleNews-汽车商业-CN",
-        "https://news.google.com/rss/search?q=%E6%96%B0%E8%83%BD%E6%BA%90%E6%B1%BD%E8%BD%A6+OR+%E8%BD%A6%E4%BC%81+OR+%E8%B4%A2%E6%8A%A5+OR+%E9%80%80%E5%B8%82+OR+%E6%A5%BC%E5%B8%82+OR+%E8%B4%A2%E7%BB%8F+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        "https://news.google.com/rss/search?q=%E6%96%B0%E8%83%BD%E6%BA%90%E6%B1%BD%E8%BD%A6+OR+%E8%BD%A6%E4%BC%81+OR+%E8%B4%A2%E6%8A%A5+OR+%E9%80%80%E5%B8%82+OR+%E9%A6%96%E5%AF%8C+OR+%E6%A5%BC%E5%B8%82+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
     ),
     (
         "GoogleNews-商业头条-CN",
@@ -56,7 +61,8 @@ HOT_FEEDS: list[tuple[str, str]] = [
 AI_KEYWORDS = (
     "ai", "llm", "gpt", "openai", "claude", "anthropic", "gemini", "deepseek",
     "nvidia", "gpu", "chip", "model", "agent", "算力", "大模型", "人工智能",
-    "芯片", "华为", "昇腾", "智驾", "机器人", "开源",
+    "芯片", "华为", "昇腾", "智驾", "自动驾驶", "机器人", "开源", "英伟达",
+    "马斯克", "豆包", "千问", "智能体",
 )
 
 
@@ -126,8 +132,9 @@ def extract_article_body_from_html(raw_html: str, max_chars: int = 1800) -> str:
 
 
 def fetch_article_full_text(url: str, timeout: int = 8, max_chars: int = 1800) -> str:
-    """Best-effort webpage body fetch; skips Google News opaque redirect wrappers."""
-    if not url or "news.google.com/rss/articles/" in url:
+    """Best-effort webpage body fetch; skips JS-only search/trending wrappers."""
+    skip_markers = ("news.google.com/rss/articles/", "toutiao.com/trending/", "m.baidu.com/s?")
+    if not url or any(m in url for m in skip_markers):
         return ""
     try:
         raw_html = _http_get_text(url, timeout=timeout)
@@ -289,32 +296,187 @@ def dedup_fetched_items(items: Iterable[NewsItem]) -> list[NewsItem]:
     return unique
 
 
-def fetch_news(track: str, tavily_api_key: str = "") -> list[NewsItem]:
-    feeds = AI_FEEDS if track == "ai" else HOT_FEEDS
-    collected: list[NewsItem] = []
+def _matches_ai(text: str) -> bool:
+    low = (text or "").lower()
+    return any(k in low for k in AI_KEYWORDS)
 
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        futures = [pool.submit(fetch_rss_feed, name, url, 7) for name, url in feeds]
-        for fut in futures:
-            collected.extend(fut.result())
 
-    if track == "ai":
-        collected.extend(fetch_hacker_news_ai(limit=5))
-        if tavily_api_key:
-            collected.extend(
-                fetch_tavily_news(
-                    tavily_api_key,
-                    "AI LLM DeepSeek OpenAI Anthropic Nvidia China chip latest news",
-                    max_results=6,
-                )
-            )
-    elif tavily_api_key:
-        collected.extend(
-            fetch_tavily_news(
-                tavily_api_key,
-                "China EV auto business tech geopolitics breaking news",
-                max_results=6,
+def parse_toutiao_hot(payload: dict, limit: int = 15, ai_only: bool = False) -> list[NewsItem]:
+    rows = payload.get("data") or []
+    items: list[NewsItem] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        title = clean_html(str(row.get("Title") or ""), max_len=140)
+        if not title:
+            continue
+        if ai_only and not _matches_ai(title):
+            continue
+        cluster_id = str(row.get("ClusterId") or "").strip()
+        raw_url = str(row.get("Url") or "").strip()
+        url = f"https://www.toutiao.com/trending/{cluster_id}/" if cluster_id else raw_url
+        if not url:
+            continue
+        hot_val = str(row.get("HotValue") or "").strip()
+        label = str(row.get("Label") or "").strip()
+        summary = f"今日头条热榜热度：{hot_val}" + (f"（{label}）" if label else "")
+        items.append(
+            NewsItem(
+                source="今日头条热榜",
+                title=title,
+                url=url,
+                published="实时热榜",
+                summary=summary,
             )
         )
+        if len(items) >= limit:
+            break
+    return items
 
-    return dedup_fetched_items(collected)
+
+def fetch_toutiao_hot(limit: int = 15, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
+    try:
+        raw = _http_get_text("https://www.toutiao.com/hot-event/hot-board/?origin=toutiao_pc", timeout=timeout)
+        return parse_toutiao_hot(json.loads(raw), limit=limit, ai_only=ai_only)
+    except Exception as exc:
+        print(f"[news_fetcher] skipped 今日头条热榜: {exc}")
+        return []
+
+
+def parse_baidu_hot(payload: dict, limit: int = 12, ai_only: bool = False) -> list[NewsItem]:
+    cards = (payload.get("data") or {}).get("cards") or []
+    if not cards or not isinstance(cards[0], dict):
+        return []
+    outer = cards[0].get("content") or []
+    rows = outer[0].get("content") if (outer and isinstance(outer[0], dict)) else outer
+    items: list[NewsItem] = []
+    for row in rows or []:
+        if not isinstance(row, dict) or row.get("isTop"):
+            continue
+        title = clean_html(str(row.get("word") or ""), max_len=140)
+        desc = clean_html(str(row.get("desc") or ""), max_len=240)
+        url = str(row.get("url") or "").strip()
+        if not title or not url:
+            continue
+        if ai_only and not _matches_ai(f"{title} {desc}"):
+            continue
+        items.append(
+            NewsItem(
+                source="百度实时热搜",
+                title=title,
+                url=url,
+                published="实时热搜",
+                summary=desc or "百度实时热搜上榜话题",
+            )
+        )
+        if len(items) >= limit:
+            break
+    return items
+
+
+def fetch_baidu_hot(limit: int = 12, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
+    try:
+        raw = _http_get_text("https://top.baidu.com/api/board?platform=wise&tab=realtime", timeout=timeout)
+        return parse_baidu_hot(json.loads(raw), limit=limit, ai_only=ai_only)
+    except Exception as exc:
+        print(f"[news_fetcher] skipped 百度实时热搜: {exc}")
+        return []
+
+
+def parse_thepaper_hot(payload: dict, limit: int = 10, ai_only: bool = False) -> list[NewsItem]:
+    data = payload.get("data") or {}
+    merged = list(data.get("financialInformationNews") or []) + list(data.get("hotNews") or [])
+    items: list[NewsItem] = []
+    seen_ids: set[str] = set()
+    for row in merged:
+        if not isinstance(row, dict):
+            continue
+        cont_id = str(row.get("contId") or "").strip()
+        title = clean_html(str(row.get("name") or ""), max_len=140)
+        if not cont_id or not title or cont_id in seen_ids:
+            continue
+        if ai_only and not _matches_ai(title):
+            continue
+        seen_ids.add(cont_id)
+        pub = str(row.get("pubTimeNew") or row.get("pubTime") or "实时").strip()
+        node_name = str((row.get("nodeInfo") or {}).get("name") or "澎湃热榜").strip()
+        interactions = str(row.get("interactionNum") or "").strip()
+        summary = f"栏目：{node_name}" + (f"，评论互动：{interactions}" if interactions else "")
+        items.append(
+            NewsItem(
+                source="澎湃实时热榜",
+                title=title,
+                url=f"https://www.thepaper.cn/newsDetail_forward_{cont_id}",
+                published=pub,
+                summary=summary,
+            )
+        )
+        if len(items) >= limit:
+            break
+    return items
+
+
+def fetch_thepaper_hot(limit: int = 10, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
+    try:
+        raw = _http_get_text("https://cache.thepaper.cn/contentapi/wwwIndex/rightSidebar", timeout=timeout)
+        return parse_thepaper_hot(json.loads(raw), limit=limit, ai_only=ai_only)
+    except Exception as exc:
+        print(f"[news_fetcher] skipped 澎湃实时热榜: {exc}")
+        return []
+
+
+def _interleave_buckets(buckets: list[list[NewsItem]]) -> list[NewsItem]:
+    merged: list[NewsItem] = []
+    max_len = max((len(b) for b in buckets), default=0)
+    for idx in range(max_len):
+        for bucket in buckets:
+            if idx < len(bucket):
+                merged.append(bucket[idx])
+    return merged
+
+
+def fetch_news(track: str, tavily_api_key: str = "") -> list[NewsItem]:
+    ai_only = track == "ai"
+    feeds = AI_FEEDS if ai_only else HOT_FEEDS
+    buckets: list[list[NewsItem]] = []
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        f_toutiao = pool.submit(fetch_toutiao_hot, 10 if not ai_only else 6, ai_only)
+        f_baidu = pool.submit(fetch_baidu_hot, 10 if not ai_only else 5, ai_only)
+        f_thepaper = pool.submit(fetch_thepaper_hot, 10 if not ai_only else 5, ai_only)
+        rss_futures = [(name, pool.submit(fetch_rss_feed, name, url, 8)) for name, url in feeds]
+
+        for fut in (f_toutiao, f_baidu, f_thepaper):
+            batch = fut.result()
+            if batch:
+                buckets.append(batch)
+
+        for name, fut in rss_futures:
+            batch = fut.result()
+            if ai_only and name == "IT之家":
+                batch = [item for item in batch if _matches_ai(f"{item.title} {item.summary}")]
+            if batch:
+                buckets.append(batch)
+
+    if ai_only:
+        hn_batch = fetch_hacker_news_ai(limit=5)
+        if hn_batch:
+            buckets.append(hn_batch)
+        if tavily_api_key:
+            tv_batch = fetch_tavily_news(
+                tavily_api_key,
+                "AI LLM DeepSeek OpenAI Anthropic Nvidia China chip latest news",
+                max_results=6,
+            )
+            if tv_batch:
+                buckets.append(tv_batch)
+    elif tavily_api_key:
+        tv_batch = fetch_tavily_news(
+            tavily_api_key,
+            "China tax property fee EV auto economy policy breaking news",
+            max_results=6,
+        )
+        if tv_batch:
+            buckets.append(tv_batch)
+
+    return dedup_fetched_items(_interleave_buckets(buckets))

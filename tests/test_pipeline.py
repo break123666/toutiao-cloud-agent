@@ -9,7 +9,14 @@ from src.dedup import compute_slot_id, filter_fresh_news, is_similar_topic, is_s
 from src.github_publisher import format_post_markdown
 from src.llm_client import extract_json_object, generate_structured_json
 from src.main import infer_long_track
-from src.news_fetcher import NewsItem, extract_article_body_from_html, parse_rss_or_atom
+from src.news_fetcher import (
+    NewsItem,
+    extract_article_body_from_html,
+    parse_baidu_hot,
+    parse_rss_or_atom,
+    parse_thepaper_hot,
+    parse_toutiao_hot,
+)
 
 BJT = timezone(timedelta(hours=8))
 
@@ -153,6 +160,59 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 18, 0, tzinfo=BJT)), "hot")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 19, 0, tzinfo=BJT)), "ai")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 21, 0, tzinfo=BJT)), "ai")
+
+    def test_parse_domestic_hot_boards(self) -> None:
+        tt_payload = {
+            "data": [
+                {"ClusterId": 12345, "Title": "2027年起小汽车改零售征消费税", "HotValue": "5120000", "Label": "hot"},
+                {"ClusterId": 12346, "Title": "英伟达AI芯片出口新动态", "HotValue": "4100000", "Label": "new"},
+            ]
+        }
+        tt_all = parse_toutiao_hot(tt_payload, limit=10, ai_only=False)
+        self.assertEqual(len(tt_all), 2)
+        self.assertEqual(tt_all[0].url, "https://www.toutiao.com/trending/12345/")
+        tt_ai = parse_toutiao_hot(tt_payload, limit=10, ai_only=True)
+        self.assertEqual([i.title for i in tt_ai], ["英伟达AI芯片出口新动态"])
+
+        bd_payload = {
+            "data": {
+                "cards": [
+                    {
+                        "content": [
+                            {
+                                "content": [
+                                    {"isTop": True, "word": "置顶宣传", "url": "https://m.baidu.com/s?word=top"},
+                                    {"isTop": False, "word": "央视起底社保挂靠代缴", "desc": "民生热点", "url": "https://m.baidu.com/s?word=sb"},
+                                    {"isTop": False, "word": "国产大模型新突破", "desc": "AI进展", "url": "https://m.baidu.com/s?word=ai"},
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+        bd_all = parse_baidu_hot(bd_payload, limit=10, ai_only=False)
+        self.assertEqual(len(bd_all), 2)
+        self.assertEqual(bd_all[0].title, "央视起底社保挂靠代缴")
+        bd_ai = parse_baidu_hot(bd_payload, limit=10, ai_only=True)
+        self.assertEqual([i.title for i in bd_ai], ["国产大模型新突破"])
+
+        pp_payload = {
+            "data": {
+                "financialInformationNews": [
+                    {"contId": "34787233", "name": "消费税零售环节改革落地", "pubTimeNew": "3分钟前", "nodeInfo": {"name": "澎湃快讯"}},
+                ],
+                "hotNews": [
+                    {"contId": "34787233", "name": "消费税零售环节改革落地", "pubTimeNew": "3分钟前"},
+                    {"contId": "34778310", "name": "华为AI芯片最新进展", "pubTimeNew": "10分钟前", "interactionNum": "119"},
+                ],
+            }
+        }
+        pp_all = parse_thepaper_hot(pp_payload, limit=10, ai_only=False)
+        self.assertEqual(len(pp_all), 2)
+        self.assertEqual(pp_all[0].url, "https://www.thepaper.cn/newsDetail_forward_34787233")
+        pp_ai = parse_thepaper_hot(pp_payload, limit=10, ai_only=True)
+        self.assertEqual([i.title for i in pp_ai], ["华为AI芯片最新进展"])
 
 
 if __name__ == "__main__":

@@ -36,7 +36,7 @@ def slugify(text: str) -> str:
     return (cleaned[:32] or "post").strip("-")
 
 
-def format_news_context(items: list[NewsItem], max_items: int = 16) -> str:
+def format_news_context(items: list[NewsItem], max_items: int = 24) -> str:
     lines: list[str] = []
     for idx, item in enumerate(items[:max_items], 1):
         block = [
@@ -84,7 +84,7 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
 
     if mode == "long":
         print("[main] enriching top candidates with full article text + cross-source coverage...")
-        candidates = enrich_top_candidates(candidates, top_n=5)
+        candidates = enrich_top_candidates(candidates, top_n=6)
 
     print(f"[main] fetched={len(raw_items)}, fresh={len(fresh_items)}, using={len(candidates)}")
 
@@ -97,7 +97,7 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
     track_desc = (
         "泛大众 AI 与科技博弈（只选普通人秒懂、有切身冲突的事件：巨头命运与芯片博弈、冲击就业/隐私/伦理的 AI 事件、直接影响消费与产业洗牌的硬突破；严禁纯技术参数、底层架构和 ToB 发布会水稿）"
         if track == "ai"
-        else "财经民生与商业大事件（优先普通人切身钱包议题：社保/养老/医保/存款利率/油价物价、新能源汽车与消费市场变局、知名企业财务与商业洗牌、重大国际经贸事件；严禁荐股和投资买卖指令）"
+        else "财经民生与商业大事件（优先普通人切身钱包与生活痛点：养老金/社保/医保/消费税与个税、物业费/停车位/高速收费、存款利率/油价/黄金、新能源汽车与餐饮零售变局、知名企业财务与首富洗牌、重大国际经贸事件；严禁荐股和投资买卖指令）"
     )
     user_prompt = (
         f"当前北京时间：{now_bjt.strftime('%Y年%m月%d日 %H:%M')}\n"
