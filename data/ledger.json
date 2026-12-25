@@ -540,6 +540,22 @@
       "output_file": "posts/2026-12-25/articles/2219-年底饭局越喝越累-能帮你的-从来不是酒桌哥们.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/33"
+    },
+    {
+      "created_at": "2026-12-25T22:23:36+08:00",
+      "slot_id": "2026-12-25:flash:22",
+      "author": "local-antigravity",
+      "mode": "flash",
+      "track": "hot",
+      "topic": "央视起底社保挂靠代缴陷阱",
+      "title": "央视起底社保挂靠，年掏3万5恐钱保两空",
+      "source_urls": [
+        "https://feng.ifeng.com/c/8z66i4fc1L5",
+        "https://www.sina.cn/news/detail/5379637672678306.html"
+      ],
+      "output_file": "posts/2026-12-25/flash/2223-央视起底社保挂靠-年掏3万5恐钱保两空.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/34"
     }
   ]
 }
