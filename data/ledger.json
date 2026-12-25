@@ -47,6 +47,25 @@
       "output_file": "posts/2026-12-25/articles/1337-欠债9627亿-股价跌到0-98元-上海两大国资连夜出手-就算退.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/3"
+    },
+    {
+      "created_at": "2026-12-25T14:06:04+08:00",
+      "slot_id": "2026-12-25:long:14",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "ai",
+      "topic": "特朗普圣诞夜表态签署出口管制现代化法案，英伟达新算力协议占比降至28%且黄仁勋基础年薪砍至1美元",
+      "title": "新协议跌到28%，年薪砍剩1美元：英伟达最怕的不是禁令",
+      "source_urls": [
+        "https://www.cbsnews.com/news/trump-says-he-will-sign-export-controls-bill-into-law/",
+        "https://privatebank.jpmorgan.com/nam/en/insights/latest-and-featured/eotm/the-icarus-files-whats-next-for-nvidia-and-ai",
+        "https://thenextweb.com/news/nvidia-huang-salary-1-dollar-fiscal-2028",
+        "https://community.openai.com/t/introducing-openai-voyager-and-gpt-ada/1444596",
+        "https://news.ifeng.com/c/8z40uHx0icc"
+      ],
+      "output_file": "posts/2026-12-25/articles/1405-新协议跌到28-年薪砍剩1美元-英伟达最怕的不是禁令.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/4"
     }
   ]
 }
