@@ -524,6 +524,22 @@
       "output_file": "posts/2026-12-25/articles/2218-护工一天300-3-23亿老人背后-45岁最怕算这笔账.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/32"
+    },
+    {
+      "created_at": "2026-12-25T22:19:24+08:00",
+      "slot_id": "2026-12-25:long:22",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "年底聚会与无效社交痛点，用邓巴数150定律、格兰诺维特弱关系优势与情绪沉没成本拆穿成年人无效饭局真相",
+      "title": "年底饭局越喝越累！能帮你的，从来不是酒桌哥们",
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Dunbar%27s_number",
+        "https://en.wikipedia.org/wiki/The_Strength_of_Weak_Ties"
+      ],
+      "output_file": "posts/2026-12-25/articles/2219-年底饭局越喝越累-能帮你的-从来不是酒桌哥们.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/33"
     }
   ]
 }
