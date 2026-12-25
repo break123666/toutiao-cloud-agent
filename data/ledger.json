@@ -556,6 +556,21 @@
       "output_file": "posts/2026-12-25/flash/2223-央视起底社保挂靠-年掏3万5恐钱保两空.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/34"
+    },
+    {
+      "created_at": "2026-12-26T01:46:58+08:00",
+      "slot_id": "2026-12-26:long:07",
+      "author": "cloud/modelscope:deepseek-ai/DeepSeek-V4.1-Flash-1214:auto",
+      "mode": "long",
+      "track": "hot",
+      "topic": "奥迪A3跌破10万",
+      "title": "奥迪A3跌破10万，真正心慌的是刚提车的人",
+      "source_urls": [
+        "https://www.toutiao.com/trending/7722877677032243738/"
+      ],
+      "output_file": "posts/2026-12-26/articles/0145-奥迪A3跌破10万-真正心慌的是刚提车的人.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/35"
     }
   ]
 }
