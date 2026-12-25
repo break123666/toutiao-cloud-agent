@@ -377,6 +377,22 @@
       "output_file": "posts/2026-12-25/articles/2146-一边喊消费降级-一边干出2-7万亿情绪市场-凭什么.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/23"
+    },
+    {
+      "created_at": "2026-12-25T21:46:37+08:00",
+      "slot_id": "2026-12-25:long:21",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "俄乌2026年12月24日至26日实施48小时圣诞停火、美欧俄监督机制与两周延期博弈，结合板门店历史剖析边打边谈铁律",
+      "title": "打近5年突停48小时，俄乌为何一边喊停火一边互炸？",
+      "source_urls": [
+        "https://www.chinanews.com.cn/gj/2026/12-25/10754637.shtml",
+        "https://www.jfdaily.com/staticsg/res/html/web/newsDetail.html?id=1236566"
+      ],
+      "output_file": "posts/2026-12-25/articles/2146-打近5年突停48小时-俄乌为何一边喊停火一边互炸.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/24"
     }
   ]
 }
