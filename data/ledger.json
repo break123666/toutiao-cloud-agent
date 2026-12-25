@@ -425,6 +425,22 @@
       "output_file": "posts/2026-12-25/articles/2201-AI最先淘汰的不是蓝领-看懂两条铁律-保住饭碗.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/26"
+    },
+    {
+      "created_at": "2026-12-25T22:02:10+08:00",
+      "slot_id": "2026-12-25:long:22",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2026年底方向盘加热仅剩2次试用引发全网吐槽及中美监管亮剑，用数字封建主义与边际成本红线拆解硬件订阅套路",
+      "title": "方向盘加热只给试用2次？买断的车凭啥按月交租！",
+      "source_urls": [
+        "https://xinwen.bjd.com.cn/content/s6b2c6668e4b0e42f8f0488e3.html",
+        "https://www.ithome.com/1/031/483.htm"
+      ],
+      "output_file": "posts/2026-12-25/articles/2201-方向盘加热只给试用2次-买断的车凭啥按月交租.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/27"
     }
   ]
 }
