@@ -118,6 +118,21 @@
       "output_file": "posts/2026-12-25/articles/1806-散伙了-本田停产北美纯电-大众却在越南卖77万.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/7"
+    },
+    {
+      "created_at": "2026-12-25T18:24:45+08:00",
+      "slot_id": "2026-12-25:flash:18",
+      "author": "local-antigravity",
+      "mode": "flash",
+      "track": "ai",
+      "topic": "字节大模型原负责人吴永辉据报将离职返回硅谷",
+      "title": "字节大模型原负责人吴永辉传离职返硅谷",
+      "source_urls": [
+        "https://www.zaobao.com.sg/news/china/story20261225-10204999"
+      ],
+      "output_file": "posts/2026-12-25/flash/1824-字节大模型原负责人吴永辉传离职返硅谷.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/8"
     }
   ]
 }
