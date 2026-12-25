@@ -82,6 +82,22 @@
       "output_file": "posts/2026-12-25/flash/1427-半年609-7亿-中国AI云暴涨123.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/5"
+    },
+    {
+      "created_at": "2026-12-25T16:23:39+08:00",
+      "slot_id": "2026-12-25:flash:16",
+      "author": "local-antigravity",
+      "mode": "flash",
+      "track": "ai",
+      "topic": "韩国关税厅旅客在线海关申报网站遭AI驱动黑客攻击，约86万人信息疑似泄露",
+      "title": "韩国海关疑遭AI网攻，86万人信息恐泄",
+      "source_urls": [
+        "https://www.ithome.com/1/047/444.htm",
+        "https://www.zaobao.com.sg/news/world/story20261225-10205000"
+      ],
+      "output_file": "posts/2026-12-25/flash/1623-韩国海关疑遭AI网攻-86万人信息恐泄.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/6"
     }
   ]
 }
