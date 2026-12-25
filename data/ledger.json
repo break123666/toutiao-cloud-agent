@@ -215,6 +215,22 @@
       "output_file": "posts/2026-12-25/articles/1851-7天后买车改零售征税-4S店装潢避税堵死-会涨价吗.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/13"
+    },
+    {
+      "created_at": "2026-12-25T18:52:05+08:00",
+      "slot_id": "2026-12-25:long:19",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2026年底全国多地爆发物业费催缴潮与撤场潮及法院判例红线",
+      "title": "部分物业收缴率不足60%！多地爆发催缴潮，能拒交吗",
+      "source_urls": [
+        "https://m.163.com/dy/article/LF05UP630556EYLE.html",
+        "https://news.qq.com/rain/a/20260907A05BF100"
+      ],
+      "output_file": "posts/2026-12-25/articles/1851-部分物业收缴率不足60-多地爆发催缴潮-能拒交吗.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/14"
     }
   ]
 }
