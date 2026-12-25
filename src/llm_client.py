@@ -41,7 +41,7 @@ def _call_provider(
     *,
     temperature: float = 0.7,
     max_tokens: int = 4096,
-    retries: int = 2,
+    retries: int = 1,
 ) -> str:
     if not provider.api_key:
         raise RuntimeError(f"Missing API key for provider '{provider.name}'")
