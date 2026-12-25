@@ -425,6 +425,60 @@ def fetch_thepaper_hot(limit: int = 10, ai_only: bool = False, timeout: int = 8)
         return []
 
 
+def fetch_sina_finance_roll(limit: int = 10, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
+    try:
+        raw = _http_get_text(
+            f"https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid=2516&k=&num={limit}&page=1",
+            timeout=timeout,
+        )
+        rows = ((json.loads(raw).get("result") or {}).get("data") or [])
+        items: list[NewsItem] = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            title = clean_html(str(row.get("title") or ""), max_len=140)
+            url = str(row.get("url") or "").strip()
+            intro = clean_html(str(row.get("intro") or ""), max_len=240)
+            if not title or not url:
+                continue
+            if ai_only and not _matches_ai(f"{title} {intro}"):
+                continue
+            items.append(NewsItem(source="新浪财经7x24", title=title, url=url, published="实时快讯", summary=intro or title))
+            if len(items) >= limit:
+                break
+        return items
+    except Exception as exc:
+        print(f"[news_fetcher] skipped 新浪财经7x24: {exc}")
+        return []
+
+
+def fetch_wallstreetcn_lives(limit: int = 10, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
+    try:
+        raw = _http_get_text(
+            f"https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&client=pc&limit={limit}",
+            timeout=timeout,
+        )
+        rows = ((json.loads(raw).get("data") or {}).get("items") or [])
+        items: list[NewsItem] = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            body = clean_html(str(row.get("content_text") or ""), max_len=280)
+            title = clean_html(str(row.get("title") or body[:60]), max_len=140)
+            url = str(row.get("uri") or f"https://wallstreetcn.com/livenews/{row.get('id', '')}").strip()
+            if not title or not url:
+                continue
+            if ai_only and not _matches_ai(f"{title} {body}"):
+                continue
+            items.append(NewsItem(source="华尔街见闻7x24", title=title, url=url, published="实时电报", summary=body or title))
+            if len(items) >= limit:
+                break
+        return items
+    except Exception as exc:
+        print(f"[news_fetcher] skipped 华尔街见闻7x24: {exc}")
+        return []
+
+
 def _interleave_buckets(buckets: list[list[NewsItem]]) -> list[NewsItem]:
     merged: list[NewsItem] = []
     max_len = max((len(b) for b in buckets), default=0)
@@ -440,13 +494,15 @@ def fetch_news(track: str, tavily_api_key: str = "") -> list[NewsItem]:
     feeds = AI_FEEDS if ai_only else HOT_FEEDS
     buckets: list[list[NewsItem]] = []
 
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        f_toutiao = pool.submit(fetch_toutiao_hot, 10 if not ai_only else 6, ai_only)
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        f_toutiao = pool.submit(fetch_toutiao_hot, 12 if not ai_only else 6, ai_only)
         f_baidu = pool.submit(fetch_baidu_hot, 10 if not ai_only else 5, ai_only)
         f_thepaper = pool.submit(fetch_thepaper_hot, 10 if not ai_only else 5, ai_only)
+        f_sina = pool.submit(fetch_sina_finance_roll, 10 if not ai_only else 8, ai_only)
+        f_wscn = pool.submit(fetch_wallstreetcn_lives, 8 if not ai_only else 6, ai_only)
         rss_futures = [(name, pool.submit(fetch_rss_feed, name, url, 8)) for name, url in feeds]
 
-        for fut in (f_toutiao, f_baidu, f_thepaper):
+        for fut in (f_toutiao, f_baidu, f_thepaper, f_sina, f_wscn):
             batch = fut.result()
             if batch:
                 buckets.append(batch)

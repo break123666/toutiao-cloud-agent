@@ -61,7 +61,27 @@ def load_config() -> AppConfig:
 
     providers: list[LLMProvider] = []
 
-    # 1. Primary: ModelScope multi-model automatic failover chain (DeepSeek first -> Qwen fallback on 429 overload)
+    # 1. Optional Top Free Tier: Google AI Studio Gemini (OpenAI-compatible endpoint, smarter & less robotic)
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if gemini_key:
+        gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+        providers.append(
+            LLMProvider(
+                name="gemini",
+                base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+                api_key=gemini_key,
+                model=gemini_model,
+            )
+        )
+
+    # 2. Optional Custom Primary/Fallback (e.g. Volcengine Ark / SiliconFlow / DeepSeek Official / OpenRouter)
+    fb_url = os.getenv("FALLBACK_LLM_BASE_URL", "").strip().rstrip("/")
+    fb_key = os.getenv("FALLBACK_LLM_API_KEY", "").strip()
+    fb_model = os.getenv("FALLBACK_LLM_MODEL", "").strip()
+    if fb_url and fb_key and fb_model:
+        providers.append(LLMProvider(name="fallback", base_url=fb_url, api_key=fb_key, model=fb_model))
+
+    # 3. ModelScope multi-model automatic failover chain (free daily quota)
     primary_key = os.getenv("LLM_API_KEY", "").strip()
     if primary_key:
         base_url = os.getenv("LLM_BASE_URL", "https://api-inference.modelscope.cn/v1").rstrip("/")
@@ -82,12 +102,18 @@ def load_config() -> AppConfig:
                 )
             )
 
-    # 2. Optional custom fallback (e.g. Nvidia NIM / SiliconFlow / DeepSeek Official)
-    fb_url = os.getenv("FALLBACK_LLM_BASE_URL", "").strip().rstrip("/")
-    fb_key = os.getenv("FALLBACK_LLM_API_KEY", "").strip()
-    fb_model = os.getenv("FALLBACK_LLM_MODEL", "").strip()
-    if fb_url and fb_key and fb_model:
-        providers.append(LLMProvider(name="fallback", base_url=fb_url, api_key=fb_key, model=fb_model))
+    # 4. Optional Permanent Free Fallback: Zhipu AI GLM-4-Flash (OpenAI-compatible)
+    zhipu_key = os.getenv("ZHIPU_API_KEY", "").strip()
+    if zhipu_key:
+        zhipu_model = os.getenv("ZHIPU_MODEL", "glm-4-flash").strip()
+        providers.append(
+            LLMProvider(
+                name="zhipu",
+                base_url="https://open.bigmodel.cn/api/paas/v4",
+                api_key=zhipu_key,
+                model=zhipu_model,
+            )
+        )
 
     gh_token = os.getenv("GITHUB_TOKEN", "").strip()
     gh_repo = os.getenv("GITHUB_REPOSITORY", "break123666/toutiao-cloud-agent").strip()

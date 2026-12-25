@@ -52,6 +52,8 @@ jobs:
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://api-inference.modelscope.cn/v1' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_MODEL: ${{ secrets.LLM_MODEL || 'deepseek-ai/DeepSeek-V4.1-Flash-1214:auto' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
           FALLBACK_LLM_BASE_URL: ${{ secrets.FALLBACK_LLM_BASE_URL }}
           FALLBACK_LLM_API_KEY: ${{ secrets.FALLBACK_LLM_API_KEY }}
           FALLBACK_LLM_MODEL: ${{ secrets.FALLBACK_LLM_MODEL }}
