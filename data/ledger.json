@@ -508,6 +508,22 @@
       "output_file": "posts/2026-12-25/articles/2218-用AI反而每周多加班10小时-职场越听话-越先被裁.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/31"
+    },
+    {
+      "created_at": "2026-12-25T22:19:06+08:00",
+      "slot_id": "2026-12-25:long:22",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "我国60岁以上人口达3.2338亿失能老人约3500至4000万叠加长护险覆盖超3.4亿人，用三明治一代与照护经济学给出中年防崩盘清单",
+      "title": "护工一天300！3.23亿老人背后，45岁最怕算这笔账",
+      "source_urls": [
+        "https://www.cncaprc.gov.cn/u/cms/www/202608/01013057jmzq.pdf",
+        "https://www.nhsa.gov.cn/art/2026/3/26/art_104_20039.html"
+      ],
+      "output_file": "posts/2026-12-25/articles/2218-护工一天300-3-23亿老人背后-45岁最怕算这笔账.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/32"
     }
   ]
 }
