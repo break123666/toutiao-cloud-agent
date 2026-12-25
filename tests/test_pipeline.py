@@ -144,10 +144,14 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertIn("Close issue", md)
 
     def test_track_schedule_inference(self) -> None:
+        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 7, 0, tzinfo=BJT)), "hot")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 8, 0, tzinfo=BJT)), "hot")
+        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 10, 0, tzinfo=BJT)), "ai")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 11, 0, tzinfo=BJT)), "hot")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 14, 0, tzinfo=BJT)), "ai")
+        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 16, 0, tzinfo=BJT)), "ai")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 18, 0, tzinfo=BJT)), "hot")
+        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 19, 0, tzinfo=BJT)), "ai")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 21, 0, tzinfo=BJT)), "ai")
 
 

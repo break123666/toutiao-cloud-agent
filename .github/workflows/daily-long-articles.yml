@@ -1,10 +1,10 @@
-name: Daily 5 Toutiao Long Articles (GitHub Native)
+name: Daily 15 Toutiao Long Articles (GitHub Native)
 
 on:
   schedule:
-    # 北京时间 (UTC+8): 08:15 / 11:15 / 14:15 / 18:15 / 21:15
-    # 比本机 Antigravity 晚 15 分钟：电脑开机本机已写完并占槽时自动跳过；电脑关机时云端自动顶上
-    - cron: '15 0,3,6,10,13 * * *'
+    # 北京时间 (UTC+8): 07:15 至 21:15 每小时 1 篇（共 15 篇/天：10篇财经民生 + 5篇大众AI科技）
+    # 比本机 Antigravity (:00) 晚 15 分钟：电脑开机本机已写完并占槽时自动跳过；电脑关机时云端自动顶上
+    - cron: '15 23,0,1,2,3,4,5,6,7,8,9,10,11,12,13 * * *'
   workflow_dispatch:
     inputs:
       track:

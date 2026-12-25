@@ -11,7 +11,7 @@ from .news_fetcher import NewsItem
 
 BJT = timezone(timedelta(hours=8))
 
-LONG_SLOTS = (8, 11, 14, 18, 21)
+LONG_SLOTS = (7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)
 FLASH_SLOTS = (8, 10, 12, 14, 16, 18, 20, 22)
 
 
