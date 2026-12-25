@@ -11,6 +11,24 @@ from .news_fetcher import NewsItem
 
 BJT = timezone(timedelta(hours=8))
 
+LONG_SLOTS = (8, 11, 14, 18, 21)
+FLASH_SLOTS = (8, 10, 12, 14, 16, 18, 20, 22)
+
+
+def compute_slot_id(mode: str, now_bjt: datetime) -> str:
+    """Map current Beijing timestamp to its nearest scheduled slot (shared by local Antigravity and cloud GitHub Actions)."""
+    slots = LONG_SLOTS if mode == "long" else FLASH_SLOTS
+    # Snap to nearest slot hour so local :00 and cloud :15 (or local :20 and cloud :35) share the exact same slot_id
+    nearest_hour = min(slots, key=lambda h: abs((now_bjt.hour + now_bjt.minute / 60.0) - h))
+    return f"{now_bjt.strftime('%Y-%m-%d')}:{mode}:{nearest_hour:02d}"
+
+
+def is_slot_done(ledger: dict[str, Any], slot_id: str) -> dict[str, Any] | None:
+    for entry in reversed(ledger.get("entries", [])):
+        if entry.get("slot_id") == slot_id:
+            return entry
+    return None
+
 
 def _normalize(text: str) -> str:
     return re.sub(r"[\W_]+", "", (text or "").lower())
@@ -24,7 +42,6 @@ def load_ledger(path: Path) -> dict[str, Any]:
 
 def save_ledger(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Keep the latest 400 entries so ledger stays compact in Git
     data["entries"] = data.get("entries", [])[-400:]
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -79,6 +96,8 @@ def filter_fresh_news(items: list[NewsItem], ledger: dict[str, Any], lookback_da
 def record_entry(
     ledger: dict[str, Any],
     *,
+    slot_id: str,
+    author: str,
     mode: str,
     track: str,
     topic: str,
@@ -90,6 +109,8 @@ def record_entry(
     ledger.setdefault("entries", []).append(
         {
             "created_at": datetime.now(BJT).isoformat(timespec="seconds"),
+            "slot_id": slot_id,
+            "author": author,
             "mode": mode,
             "track": track,
             "topic": topic,

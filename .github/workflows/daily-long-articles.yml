@@ -1,10 +1,10 @@
-name: Daily 5 Toutiao Long Articles (Gmail)
+name: Daily 5 Toutiao Long Articles (Cloud Fallback -> Gmail)
 
 on:
   schedule:
-    # 北京时间 (UTC+8): 08:00 / 11:00 / 14:00 / 18:00 / 21:00
-    # 08/14/21 -> AI 科技（3篇）；11/18 -> 商业/汽车/国际热点（2篇）
-    - cron: '0 0,3,6,10,13 * * *'
+    # 北京时间 (UTC+8): 08:15 / 11:15 / 14:15 / 18:15 / 21:15
+    # 刻意比本机 Antigravity 晚 15 分钟：若电脑开机本机已写完并占槽，云端自动跳过；若电脑关机，云端 DeepSeek 自动顶上
+    - cron: '15 0,3,6,10,13 * * *'
   workflow_dispatch:
     inputs:
       track:
@@ -41,7 +41,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Generate long article and push to Gmail
+      - name: Generate long article (skip if local Antigravity already completed slot)
         env:
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://api-inference.modelscope.cn/v1' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -57,11 +57,14 @@ jobs:
           SMTP_PORT: ${{ secrets.SMTP_PORT || '465' }}
         run: |
           TRACK="${{ github.event.inputs.track || 'auto' }}"
-          DRY_FLAG=""
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
-            DRY_FLAG="--dry-run"
+          FLAGS=""
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            FLAGS="$FLAGS --skip-if-slot-done"
           fi
-          python -m src.main --mode long --track "$TRACK" $DRY_FLAG
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            FLAGS="$FLAGS --dry-run"
+          fi
+          python -m src.main --mode long --track "$TRACK" $FLAGS
 
       - name: Commit updated dedup ledger
         if: ${{ github.event.inputs.dry_run != 'true' }}
@@ -70,7 +73,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data/ledger.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update dedup ledger after long article"
+            git commit -m "chore: update dedup ledger after cloud long article"
             git pull --rebase origin main || true
             git push
           fi

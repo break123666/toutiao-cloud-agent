@@ -1,9 +1,10 @@
-name: Realtime AI Flash News (Every 2h -> Gmail)
+name: Realtime AI Flash News (Every 2h Cloud Fallback -> Gmail)
 
 on:
   schedule:
-    # 北京时间 (UTC+8): 08:20, 10:20, 12:20, 14:20, 16:20, 18:20, 20:20, 22:20
-    - cron: '20 0,2,4,6,8,10,12,14 * * *'
+    # 北京时间 (UTC+8): 08:35, 10:35, 12:35, 14:35, 16:35, 18:35, 20:35, 22:35
+    # 比本机 Antigravity (:20) 晚 15 分钟：电脑开机时由本机写完自动跳过；电脑关机时云端 DeepSeek 自动接棒
+    - cron: '35 0,2,4,6,8,10,12,14 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -31,7 +32,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Generate AI flash news and push to Gmail
+      - name: Generate AI flash news (skip if local Antigravity already completed slot)
         env:
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://api-inference.modelscope.cn/v1' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -46,11 +47,14 @@ jobs:
           SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
           SMTP_PORT: ${{ secrets.SMTP_PORT || '465' }}
         run: |
-          DRY_FLAG=""
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
-            DRY_FLAG="--dry-run"
+          FLAGS=""
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            FLAGS="$FLAGS --skip-if-slot-done"
           fi
-          python -m src.main --mode flash $DRY_FLAG
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            FLAGS="$FLAGS --dry-run"
+          fi
+          python -m src.main --mode flash $FLAGS
 
       - name: Commit updated dedup ledger
         if: ${{ github.event.inputs.dry_run != 'true' }}
@@ -59,7 +63,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data/ledger.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update dedup ledger after ai flash"
+            git commit -m "chore: update dedup ledger after cloud ai flash"
             git pull --rebase origin main || true
             git push
           fi

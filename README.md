@@ -1,68 +1,43 @@
-# 头条云端自动写稿 Agent（魔搭免费 DeepSeek → Gmail 推送）
+# 头条双引擎自动写稿 Agent（电脑开机 Antigravity 优先写 + 关机云端 DeepSeek 自动顶上 → 直推 Gmail）
 
-零服务器费用、电脑关机也能 24 小时云端自动运行：
-- **每天 5 篇爆款长文**（北京时间 `08:00 / 11:00 / 14:00 / 18:00 / 21:00`）：3 篇 AI/科技前沿 + 2 篇商业/汽车/国际热点，每篇带主标题 + 3 个备选高点击标题 + 2000–2600 字正文 + 附件 `.md`。
-- **每 2 小时 1 条实时 AI 微头条短讯**（北京时间 `08:20–22:20` 共 8 条）：320–550 字高互动快讯 + 话题标签。
-- **自动去重**：已写选题自动记录到 `data/ledger.json`，不会撞车。
-- **直推 Gmail**：手机 Gmail App 秒收排版清晰的图文邮件 + `.md` 附件，点开直接全选复制发今日头条，零截断、零头条风控。
+零服务器费用、零第三方依赖、双端共享去重槽位，**绝不漏发、绝不重复发两封邮件**：
+
+## 工作原理（双引擎无缝接力）
+
+| 场景 | 谁来写？ | 触发时间（北京时间） | 协同机制 |
+|---|---|---|---|
+| **电脑开机在线** | **本机 Antigravity（优先）** | 长文：`08:00 / 11:00 / 14:00 / 18:00 / 21:00`<br>AI短讯：`08:20–22:20` 每2小时 | 写完直接发 Gmail，同时把当前槽位 `slot_id` 写入 `data/ledger.json` 并推送到 GitHub |
+| **电脑关机/合盖/出门** | **云端 GitHub Actions + 魔搭免费 DeepSeek（自动兜底）** | 长文：`08:15 / 11:15 / 14:15 / 18:15 / 21:15`<br>AI短讯：`08:35–22:35` 每2小时 | 晚 15 分钟检查 `data/ledger.json`：若本机已占槽则**直接跳过**；若槽位空着则**自动拉取原文正文 + 同话题多源交叉报道**，由 DeepSeek 写稿直推 Gmail |
 
 ---
 
-## 5 分钟部署清单
+## 5 分钟配置上线（两端共用 Gmail）
 
 ### 第 1 步：拿 2 个免费密钥
 1. **魔搭社区 API Token（`LLM_API_KEY`）**
    - 打开 https://modelscope.cn/my/settings/token ，复制你的 `default` 访问令牌。
-   - 默认调用免费模型：`deepseek-ai/DeepSeek-V4.1-Flash-1214:auto`（接口 `https://api-inference.modelscope.cn/v1`）。
+   - 默认调用免费模型：`deepseek-ai/DeepSeek-V4.1-Flash-1214:auto`（`https://api-inference.modelscope.cn/v1`）。
 2. **Gmail 16 位应用专用密码（`GMAIL_APP_PASSWORD`）**
-   - 登录 Google 账号 → 安全性（https://myaccount.google.com/security）→ 确保已开启**两步验证（2-Step Verification）**。
-   - 打开 https://myaccount.google.com/apppasswords → 名称随便填 `ToutiaoAgent` → 点创建 → 复制生成的 **16 位字母密码**（不是你的 Gmail 登录密码）。
+   - 确保 Google 账号已开启两步验证（https://myaccount.google.com/security）。
+   - 打开 https://myaccount.google.com/apppasswords → 名称填 `ToutiaoAgent` → 创建并复制 16 位应用专用密码。
 
-### 第 2 步：推到你的 GitHub 私有仓库
-1. 在 GitHub 新建一个 **Private（私有）** 仓库（例如 `toutiao-cloud-agent`）。
-2. 在本目录执行：
-   ```bash
-   git init -b main
-   git add .
-   git commit -m "init toutiao cloud agent"
-   git remote add origin https://github.com/<你的用户名>/toutiao-cloud-agent.git
-   git push -u origin main
-   ```
+### 第 2 步：在 GitHub 仓库填 3 个必填 Secrets（供云端 DeepSeek 兜底）
+打开仓库 → **Settings → Secrets and variables → Actions → New repository secret**：
+- `LLM_API_KEY`：魔搭访问令牌（`ms-...`）
+- `GMAIL_USER`：你的发件 Gmail 地址
+- `GMAIL_APP_PASSWORD`：16 位 Gmail 应用专用密码
+- *(可选)* `GMAIL_TO`（默认发给自己）、`FALLBACK_LLM_*`（备用模型防魔搭魔粒过期）、`TAVILY_API_KEY`（免费搜索增强）
 
-### 第 3 步：在 GitHub 填入 3 个必填 Secrets
-打开仓库 → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**，依次添加：
-
-| Secret 名称 | 必填 | 填什么 |
-|---|---|---|
-| `LLM_API_KEY` | ✅ 必填 | 魔搭访问令牌（`ms-...`） |
-| `GMAIL_USER` | ✅ 必填 | 你的发件 Gmail 地址（如 `xxx@gmail.com`） |
-| `GMAIL_APP_PASSWORD` | ✅ 必填 | 第 1 步拿到的 16 位 Gmail 应用专用密码 |
-| `GMAIL_TO` | 可选 | 收件邮箱（不填默认发给 `GMAIL_USER` 自己） |
-| `FALLBACK_LLM_BASE_URL` | 可选 | 备用模型接口（如 Nvidia NIM `https://integrate.api.nvidia.com/v1`） |
-| `FALLBACK_LLM_API_KEY` | 可选 | 备用模型 API Key（防魔搭魔粒未登录过期断供） |
-| `FALLBACK_LLM_MODEL` | 可选 | 备用模型 ID |
-| `TAVILY_API_KEY` | 可选 | Tavily 免费搜索 Key（不填也照常跑内置多源 RSS） |
-
-### 第 4 步：立即手动测试 1 次
-1. 打开仓库顶部 **Actions** 标签页。
-2. 点左侧 **Realtime AI Flash News** 或 **Daily 5 Toutiao Long Articles** → 点右上角 **Run workflow**。
-3. 30 秒后检查你的 Gmail 收件箱！
-
----
-
-## 本地调试命令
-
+### 第 3 步：在本机配一份 `.env`（供电脑开机时 Antigravity 直接发 Gmail）
 ```bash
 cp .env.example .env
-# 编辑 .env 填入你的密钥后（零第三方依赖，无需 pip install）：
-
-# 仅试跑写稿不发邮件
-python3 -m src.main --mode flash --dry-run
-python3 -m src.main --mode long --track ai --dry-run
-
-# 真实发一封测试邮件到 Gmail
-python3 -m src.main --mode flash
+# 在本机 .env 里填上 GMAIL_USER 和 GMAIL_APP_PASSWORD 即可（.env 已被 .gitignore 忽略，绝不会推到 GitHub！）
 ```
 
-## 魔搭魔粒防过期提示
-魔搭每日免费魔粒为“每日登录领取、24 小时有效”。如果连续多天不登录魔搭网页导致魔粒过期，建议在 GitHub Secrets 里顺手配置 `FALLBACK_LLM_*`（如免费的 Nvidia NIM `https://integrate.api.nvidia.com/v1`），主通道失败时脚本会自动无缝切换备用通道，确保全年不断更。
+### 第 4 步：立即测试
+- **测云端**：进 GitHub 仓库 **Actions** → 点任意 workflow → **Run workflow**，30 秒收邮件！
+- **测本机**：
+  ```bash
+  python3 -m unittest discover -s tests -v
+  python3 -m src.main --mode long --track ai --dry-run
+  ```

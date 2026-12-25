@@ -3,10 +3,11 @@ from __future__ import annotations
 import html
 import json
 import re
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Iterable
 
 HEADERS = {
@@ -14,7 +15,8 @@ HEADERS = {
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     ),
-    "Accept": "application/rss+xml, application/xml, text/xml, application/json;q=0.9, */*;q=0.8",
+    "Accept": "application/rss+xml, application/xml, text/xml, text/html, application/json;q=0.9, */*;q=0.8",
+    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
 }
 
 AI_FEEDS: list[tuple[str, str]] = [
@@ -61,6 +63,8 @@ class NewsItem:
     url: str
     published: str
     summary: str
+    full_text: str = ""
+    related_headlines: list[str] = field(default_factory=list)
 
 
 def _http_get_text(url: str, timeout: int = 12) -> str:
@@ -83,11 +87,85 @@ def _http_post_json(url: str, payload: dict, timeout: int = 15) -> dict:
         return json.loads(resp.read().decode("utf-8", errors="replace"))
 
 
-def clean_html(raw: str) -> str:
+def clean_html(raw: str, max_len: int = 320) -> str:
     text = re.sub(r"<[^>]+>", " ", raw or "")
     text = html.unescape(text)
     text = re.sub(r"\s+", " ", text).strip()
-    return text[:320]
+    return text[:max_len]
+
+
+def extract_article_body_from_html(raw_html: str, max_chars: int = 1800) -> str:
+    """Extract readable paragraph text from a news webpage without third-party dependencies."""
+    if not raw_html:
+        return ""
+    cleaned = re.sub(r"<(script|style|noscript|header|footer|nav|aside)[^>]*>.*?</\1>", " ", raw_html, flags=re.S | re.I)
+
+    # Prefer <article> subtree if present
+    article_match = re.search(r"<article[^>]*>(.*?)</article>", cleaned, flags=re.S | re.I)
+    scope = article_match.group(1) if article_match else cleaned
+
+    paragraphs = re.findall(r"<p[^>]*>(.*?)</p>", scope, flags=re.S | re.I)
+    kept: list[str] = []
+    total = 0
+    for p in paragraphs:
+        text = clean_html(p, max_len=600)
+        if len(text) < 25:
+            continue
+        if any(noise in text.lower() for noise in ("cookie", "subscribe", "sign up", "all rights reserved", "点击关注", "扫描二维码")):
+            continue
+        kept.append(text)
+        total += len(text)
+        if total >= max_chars:
+            break
+
+    return "\n".join(kept)[:max_chars]
+
+
+def fetch_article_full_text(url: str, timeout: int = 8, max_chars: int = 1800) -> str:
+    """Best-effort webpage body fetch; skips Google News opaque redirect wrappers."""
+    if not url or "news.google.com/rss/articles/" in url:
+        return ""
+    try:
+        raw_html = _http_get_text(url, timeout=timeout)
+        return extract_article_body_from_html(raw_html, max_chars=max_chars)
+    except Exception:
+        return ""
+
+
+def fetch_cross_source_coverage(topic_title: str, limit: int = 4) -> list[str]:
+    """Search Google News RSS for cross-source coverage of the same headline."""
+    # Strip trailing " - 媒体名" suffix before searching
+    core = re.split(r"\s+[-—|｜]\s+", topic_title)[0].strip()
+    core = re.sub(r"[【】\[\]《》“”\"'!?！？，,。.]", " ", core)
+    query_terms = " ".join(core.split()[:6]).strip()
+    if len(query_terms) < 4:
+        return []
+    encoded = urllib.parse.quote(f"{query_terms} when:3d")
+    url = f"https://news.google.com/rss/search?q={encoded}&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
+    related = fetch_rss_feed("CrossSearch", url, limit=limit + 1, timeout=8)
+    out: list[str] = []
+    for r in related:
+        if r.title and r.title != topic_title:
+            snippet = f"{r.title}（{r.published or '近期'}）"
+            if r.summary and r.summary != r.title:
+                snippet += f"：{r.summary[:140]}"
+            out.append(snippet)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def enrich_top_candidates(items: list[NewsItem], top_n: int = 5) -> list[NewsItem]:
+    """For long articles, fetch full webpage text and cross-source headlines for top candidates in parallel."""
+    head = items[:top_n]
+
+    def _enrich_one(item: NewsItem) -> None:
+        item.full_text = fetch_article_full_text(item.url, timeout=7, max_chars=1500)
+        item.related_headlines = fetch_cross_source_coverage(item.title, limit=3)
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        list(pool.map(_enrich_one, head))
+    return items
 
 
 def parse_rss_or_atom(xml_text: str, source_name: str, limit: int = 8) -> list[NewsItem]:
@@ -182,7 +260,8 @@ def fetch_tavily_news(api_key: str, query: str, max_results: int = 6) -> list[Ne
                 title=(r.get("title") or "").strip(),
                 url=(r.get("url") or "").strip(),
                 published=(r.get("published_date") or "").strip(),
-                summary=clean_html(r.get("content") or ""),
+                summary=clean_html(r.get("content") or "", max_len=600),
+                full_text=clean_html(r.get("raw_content") or r.get("content") or "", max_len=1500),
             )
             for r in results
             if r.get("title") and r.get("url")
@@ -210,8 +289,10 @@ def fetch_news(track: str, tavily_api_key: str = "") -> list[NewsItem]:
     feeds = AI_FEEDS if track == "ai" else HOT_FEEDS
     collected: list[NewsItem] = []
 
-    for source_name, url in feeds:
-        collected.extend(fetch_rss_feed(source_name, url, limit=7))
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = [pool.submit(fetch_rss_feed, name, url, 7) for name, url in feeds]
+        for fut in futures:
+            collected.extend(fut.result())
 
     if track == "ai":
         collected.extend(fetch_hacker_news_ai(limit=5))
