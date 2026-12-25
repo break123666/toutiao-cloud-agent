@@ -25,9 +25,10 @@
 
 ---
 
-## 零门槛配置（甚至 0 Secret 就能直接跑！）
+## 只需 1 个 Secret 即可上线（全程 0 邮箱、0 服务器）
 
-- **默认 0 配置即可运行**：GitHub Actions 会自动注入内置 `GITHUB_TOKEN`，同时用于调用免费的 **GitHub Models（DeepSeek / GPT）** + 自动发 **GitHub Issue** + 提交 `posts/` 归档。
-- **强烈建议加 1 个免费 Secret（可选）**：打开仓库 `Settings → Secrets and variables → Actions → New repository secret`：
-  - `LLM_API_KEY`：填入你的魔搭社区访问令牌（`ms-...`），优先用魔搭最新的 `deepseek-ai/DeepSeek-V4.1-Flash-1214:auto`，魔粒不够时自动回退 GitHub Models。
-  - *(可选)* `TAVILY_API_KEY`：Tavily 每月 1000 次免费搜索增强。
+1. **本机 Antigravity 优先写**：已自动复用本机 `gh` 登录态，**无需填任何密钥**，直接发 GitHub Issue + 推仓库。
+2. **云端 GitHub Actions 兜底写**：只需在仓库 `Settings → Secrets and variables → Actions → New repository secret` 填 **1 个 Secret**：
+   - `LLM_API_KEY`：填入你的魔搭社区访问令牌（`ms-...`），调用免费模型 `deepseek-ai/DeepSeek-V4.1-Flash-1214:auto`。
+   - *(可选)* `FALLBACK_LLM_BASE_URL` / `FALLBACK_LLM_API_KEY` / `FALLBACK_LLM_MODEL`：可再配一个备用通道（如 Nvidia NIM），防止魔搭魔粒未登录过期。
+   - *(可选)* `TAVILY_API_KEY`：Tavily 每月 1000 次免费搜索增强。
