@@ -465,7 +465,7 @@
       "mode": "long",
       "track": "hot",
       "topic": "京东2026年12月25日发布年终奖方案20薪落地采销平均26薪，全薪比例从92%降至约90%",
-      "title": "京东20薪落地，95万人里采销只占4.6%",
+      "title": "京东20薪落地，95万人里拿26薪的不到5%",
       "source_urls": [
         "https://m.thepaper.cn/newsDetail_forward_34786318",
         "https://www.hkexnews.hk/listedco/listconews/sehk/2026/0416/2026041601497_c.pdf",
@@ -476,6 +476,22 @@
       "output_file": "posts/2026-12-25/articles/2205-京东20薪落地-95万人里采销只占4-6.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/29"
+    },
+    {
+      "created_at": "2026-12-25T22:18:37+08:00",
+      "slot_id": "2026-12-25:long:22",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2026年国有大行3年期定存利率降至1.25%进入1字头时代，用稀缺心态与萨姆维姆斯靴子理论拆穿伪节俭与贫穷税",
+      "title": "存款利率跌到1.25%，越拼命省小钱的人，为何越穷？",
+      "source_urls": [
+        "https://www.stcn.com/article/detail/3999030.html",
+        "https://www.cls.cn/detail/2238703"
+      ],
+      "output_file": "posts/2026-12-25/articles/2218-存款利率跌到1-25-越拼命省小钱的人-为何越穷.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/30"
     }
   ]
 }
