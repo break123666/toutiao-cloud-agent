@@ -571,6 +571,21 @@
       "output_file": "posts/2026-12-26/articles/0145-奥迪A3跌破10万-真正心慌的是刚提车的人.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/35"
+    },
+    {
+      "created_at": "2026-12-26T01:55:09+08:00",
+      "slot_id": "2026-12-26:flash:08",
+      "author": "cloud/modelscope:deepseek-ai/DeepSeek-V4.1-Flash-1214:auto",
+      "mode": "flash",
+      "track": "hot",
+      "topic": "小汽车、摩托车、游艇消费税由生产（进口）环节后移至零售环节",
+      "title": "汽车消费税挪到4S店收银台，车价会降吗",
+      "source_urls": [
+        "https://news.google.com/rss/articles/CBMijAFBVV95cUxPUE4wMXllSElwalBESTZCMk01Rzh5MDJJUFYxRm9zT3BZRUltaGRjWmk5ZXVQelNOWWZhVC1zSThocnNJeWR6VFNVV0NwbkN6WnBoU2ozbWdhUWVwa0taQmtpZWpZREdWaWllUWpaM2NpNC1pTml6Qzd4NGVRUlVDYlhSYWZJV3VaZkNkaA?oc=5"
+      ],
+      "output_file": "posts/2026-12-26/flash/0154-汽车消费税挪到4S店收银台-车价会降吗.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/36"
     }
   ]
 }
