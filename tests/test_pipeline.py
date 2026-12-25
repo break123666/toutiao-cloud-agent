@@ -4,9 +4,9 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from src.config import EmailConfig, LLMProvider
+from src.config import LLMProvider
 from src.dedup import compute_slot_id, filter_fresh_news, is_similar_topic, is_slot_done, record_entry
-from src.email_sender import build_email_message, render_article_email
+from src.github_publisher import format_post_markdown
 from src.llm_client import extract_json_object, generate_structured_json
 from src.main import infer_long_track
 from src.news_fetcher import NewsItem, extract_article_body_from_html, parse_rss_or_atom
@@ -59,13 +59,11 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertNotIn("var x=1", body)
 
     def test_slot_id_matches_between_local_and_cloud_offset(self) -> None:
-        # Local runs at 08:00, cloud fallback checks at 08:15 -> identical slot_id
         local_slot = compute_slot_id("long", datetime(2026, 12, 25, 8, 0, tzinfo=BJT))
         cloud_slot = compute_slot_id("long", datetime(2026, 12, 25, 8, 15, tzinfo=BJT))
         self.assertEqual(local_slot, "2026-12-25:long:08")
         self.assertEqual(local_slot, cloud_slot)
 
-        # Flash local runs at 14:20, cloud fallback checks at 14:35 -> identical slot_id
         flash_local = compute_slot_id("flash", datetime(2026, 12, 25, 14, 20, tzinfo=BJT))
         flash_cloud = compute_slot_id("flash", datetime(2026, 12, 25, 14, 35, tzinfo=BJT))
         self.assertEqual(flash_local, "2026-12-25:flash:14")
@@ -82,8 +80,8 @@ class TestToutiaoCloudAgent(unittest.TestCase):
             topic="测试选题",
             title="测试主标题",
             source_urls=[],
-            output_file="output/x.md",
-            emailed=True,
+            output_file="posts/x.md",
+            emailed=False,
         )
         found = is_slot_done(ledger, cloud_slot)
         self.assertIsNotNone(found)
@@ -100,8 +98,8 @@ class TestToutiaoCloudAgent(unittest.TestCase):
             topic="华为盘古算子库开源提速3.5倍",
             title="刚签完芯片封锁令，华为盘古算子库开源提速3.5倍",
             source_urls=["https://example.com/used"],
-            output_file="output/a.md",
-            emailed=True,
+            output_file="posts/a.md",
+            emailed=False,
         )
         items = [
             NewsItem("S", "完全不同标题", "https://example.com/used", "", ""),
@@ -118,43 +116,32 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertEqual(parsed["headline"], "测试标题")
         self.assertEqual(parsed["body_text"], "正文内容")
 
-    def test_llm_fallback_when_primary_fails(self) -> None:
-        primary = LLMProvider("primary", "https://bad.local/v1", "k1", "m1")
-        fallback = LLMProvider("fallback", "https://ok.local/v1", "k2", "m2")
+    def test_llm_multi_provider_fallback(self) -> None:
+        providers = [
+            LLMProvider("modelscope", "https://bad.local/v1", "k1", "m1"),
+            LLMProvider("github-models", "https://models.github.ai/inference", "k2", "deepseek/deepseek-v3-0324"),
+        ]
 
         with patch("src.llm_client._call_provider") as mock_call:
-            mock_call.side_effect = [RuntimeError("402 quota"), '{"headline":"备用成功","body_text":"OK"}']
-            data, label = generate_structured_json(
-                primary, fallback, system_prompt="sys", user_prompt="usr"
-            )
-            self.assertEqual(data["headline"], "备用成功")
-            self.assertEqual(label, "fallback:m2")
+            mock_call.side_effect = [RuntimeError("402 quota"), '{"headline":"GitHub Models 成功","body_text":"OK"}']
+            data, label = generate_structured_json(providers, system_prompt="sys", user_prompt="usr")
+            self.assertEqual(data["headline"], "GitHub Models 成功")
+            self.assertEqual(label, "github-models:deepseek/deepseek-v3-0324")
 
-    def test_email_rendering_and_attachment(self) -> None:
-        plain, html_body = render_article_email(
-            badge="头条长文 · AI科技",
+    def test_github_issue_markdown_formatting(self) -> None:
+        md = format_post_markdown(
+            badge="头条长文 · AI科技（云端自动兜底）",
             title="测试爆款主标题",
             alt_titles=["备选1", "备选2"],
-            body_markdown="> 一句金句\n\n### 01 章节\n\n**加粗**正文内容。",
+            body_markdown="> 一句金句\n\n### 01 章节\n\n正文内容。",
             source_urls=["https://example.com/news"],
-            provider_label="primary:DeepSeek-V4.1-Flash-1214:auto",
+            provider_label="cloud/github-models:deepseek/deepseek-v3-0324",
+            slot_id="2026-12-25:long:08",
         )
-        self.assertIn("测试爆款主标题", plain)
-        self.assertIn("<strong>加粗</strong>", html_body)
-
-        cfg = EmailConfig("smtp.gmail.com", 465, "a@gmail.com", "abcd1234", "a@gmail.com")
-        msg = build_email_message(
-            cfg,
-            subject="[头条长文] 测试",
-            plain_text=plain,
-            html_body=html_body,
-            attachment_filename="test.md",
-            attachment_content=plain,
-        )
-        self.assertEqual(msg["To"], "a@gmail.com")
-        attachments = list(msg.iter_attachments())
-        self.assertEqual(len(attachments), 1)
-        self.assertEqual(attachments[0].get_filename(), "test.md")
+        self.assertIn("# 测试爆款主标题", md)
+        self.assertIn("1. 备选1", md)
+        self.assertIn("https://example.com/news", md)
+        self.assertIn("Close issue", md)
 
     def test_track_schedule_inference(self) -> None:
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 8, 0, tzinfo=BJT)), "ai")

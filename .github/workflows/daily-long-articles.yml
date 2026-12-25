@@ -1,9 +1,9 @@
-name: Daily 5 Toutiao Long Articles (Cloud Fallback -> Gmail)
+name: Daily 5 Toutiao Long Articles (GitHub Native)
 
 on:
   schedule:
     # 北京时间 (UTC+8): 08:15 / 11:15 / 14:15 / 18:15 / 21:15
-    # 刻意比本机 Antigravity 晚 15 分钟：若电脑开机本机已写完并占槽，云端自动跳过；若电脑关机，云端 DeepSeek 自动顶上
+    # 比本机 Antigravity 晚 15 分钟：电脑开机本机已写完并占槽时自动跳过；电脑关机时云端自动顶上
     - cron: '15 0,3,6,10,13 * * *'
   workflow_dispatch:
     inputs:
@@ -17,20 +17,22 @@ on:
           - ai
           - hot
       dry_run:
-        description: '仅试跑不发邮件不更新台账'
+        description: '仅试跑不发 Issue 不提交'
         required: false
         default: false
         type: boolean
 
 permissions:
   contents: write
+  issues: write
+  models: read
 
 concurrency:
   group: toutiao-ledger-write
   cancel-in-progress: false
 
 jobs:
-  generate-and-email:
+  generate-and-publish:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -41,8 +43,10 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Generate long article (skip if local Antigravity already completed slot)
+      - name: Generate long article and publish GitHub Issue
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://api-inference.modelscope.cn/v1' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_MODEL: ${{ secrets.LLM_MODEL || 'deepseek-ai/DeepSeek-V4.1-Flash-1214:auto' }}
@@ -50,11 +54,6 @@ jobs:
           FALLBACK_LLM_API_KEY: ${{ secrets.FALLBACK_LLM_API_KEY }}
           FALLBACK_LLM_MODEL: ${{ secrets.FALLBACK_LLM_MODEL }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-          GMAIL_USER: ${{ secrets.GMAIL_USER }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          GMAIL_TO: ${{ secrets.GMAIL_TO }}
-          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT || '465' }}
         run: |
           TRACK="${{ github.event.inputs.track || 'auto' }}"
           FLAGS=""
@@ -66,14 +65,14 @@ jobs:
           fi
           python -m src.main --mode long --track "$TRACK" $FLAGS
 
-      - name: Commit updated dedup ledger
+      - name: Commit post archive and updated ledger
         if: ${{ github.event.inputs.dry_run != 'true' }}
         run: |
           git config user.name "toutiao-cloud-agent"
           git config user.email "actions@users.noreply.github.com"
-          git add data/ledger.json
+          git add data/ledger.json posts/ || true
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update dedup ledger after cloud long article"
+            git commit -m "chore: archive cloud long article and update ledger"
             git pull --rebase origin main || true
             git push
           fi

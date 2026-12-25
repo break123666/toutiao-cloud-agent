@@ -1,43 +1,33 @@
-# 头条双引擎自动写稿 Agent（电脑开机 Antigravity 优先写 + 关机云端 DeepSeek 自动顶上 → 直推 Gmail）
+# 头条双引擎自动写稿 Agent（全程 GitHub 原生交付｜0 邮箱配置｜0 服务器费用）
 
-零服务器费用、零第三方依赖、双端共享去重槽位，**绝不漏发、绝不重复发两封邮件**：
+不要 Gmail、不要企业微信、不要任何服务器，**100% 跑在 GitHub 上**：
 
-## 工作原理（双引擎无缝接力）
-
-| 场景 | 谁来写？ | 触发时间（北京时间） | 协同机制 |
-|---|---|---|---|
-| **电脑开机在线** | **本机 Antigravity（优先）** | 长文：`08:00 / 11:00 / 14:00 / 18:00 / 21:00`<br>AI短讯：`08:20–22:20` 每2小时 | 写完直接发 Gmail，同时把当前槽位 `slot_id` 写入 `data/ledger.json` 并推送到 GitHub |
-| **电脑关机/合盖/出门** | **云端 GitHub Actions + 魔搭免费 DeepSeek（自动兜底）** | 长文：`08:15 / 11:15 / 14:15 / 18:15 / 21:15`<br>AI短讯：`08:35–22:35` 每2小时 | 晚 15 分钟检查 `data/ledger.json`：若本机已占槽则**直接跳过**；若槽位空着则**自动拉取原文正文 + 同话题多源交叉报道**，由 DeepSeek 写稿直推 Gmail |
+- **电脑开机时**：由本机 **Antigravity** 优先深度调研、按爆款写作规范成稿 → 自动在仓库开一条带标签的 **GitHub Issue** + 归档到 `posts/YYYY-MM-DD/` + 推送槽位占坑。
+- **电脑关机/合盖/出门时**：晚 15 分钟由 **GitHub Actions** 自动接棒 → 自动抓原文正文 + 同话题交叉报道 → 优先调用**魔搭免费 DeepSeek**（若未填 Token 或魔粒过期，自动无缝切换 **GitHub Models 免费通道**）→ 同样直接发成 **GitHub Issue** + 归档到 `posts/`。
 
 ---
 
-## 5 分钟配置上线（两端共用 Gmail）
+## 怎么看稿和发头条（最爽的工作流）
 
-### 第 1 步：拿 2 个免费密钥
-1. **魔搭社区 API Token（`LLM_API_KEY`）**
-   - 打开 https://modelscope.cn/my/settings/token ，复制你的 `default` 访问令牌。
-   - 默认调用免费模型：`deepseek-ai/DeepSeek-V4.1-Flash-1214:auto`（`https://api-inference.modelscope.cn/v1`）。
-2. **Gmail 16 位应用专用密码（`GMAIL_APP_PASSWORD`）**
-   - 确保 Google 账号已开启两步验证（https://myaccount.google.com/security）。
-   - 打开 https://myaccount.google.com/apppasswords → 名称填 `ToutiaoAgent` → 创建并复制 16 位应用专用密码。
+1. 手机装一个 **GitHub App**（登录你的 `break123666` 账号），打开本仓库的 **Issues** 通知，每出一篇稿手机实时弹提醒。
+2. 点开 Issue → 全文和 3 个备选高点击标题排得干干净净，直接复制发今日头条。
+3. 发完头条顺手点一下 **Close issue**，天然变成你的「待发 / 已发」稿件看板！
+4. 所有历史成稿也同时永久归档在 `posts/YYYY-MM-DD/` 目录里（Muse 也能直接读这个公开仓库）。
 
-### 第 2 步：在 GitHub 仓库填 3 个必填 Secrets（供云端 DeepSeek 兜底）
-打开仓库 → **Settings → Secrets and variables → Actions → New repository secret**：
-- `LLM_API_KEY`：魔搭访问令牌（`ms-...`）
-- `GMAIL_USER`：你的发件 Gmail 地址
-- `GMAIL_APP_PASSWORD`：16 位 Gmail 应用专用密码
-- *(可选)* `GMAIL_TO`（默认发给自己）、`FALLBACK_LLM_*`（备用模型防魔搭魔粒过期）、`TAVILY_API_KEY`（免费搜索增强）
+---
 
-### 第 3 步：在本机配一份 `.env`（供电脑开机时 Antigravity 直接发 Gmail）
-```bash
-cp .env.example .env
-# 在本机 .env 里填上 GMAIL_USER 和 GMAIL_APP_PASSWORD 即可（.env 已被 .gitignore 忽略，绝不会推到 GitHub！）
-```
+## 定时计划（北京时间 UTC+8）
 
-### 第 4 步：立即测试
-- **测云端**：进 GitHub 仓库 **Actions** → 点任意 workflow → **Run workflow**，30 秒收邮件！
-- **测本机**：
-  ```bash
-  python3 -m unittest discover -s tests -v
-  python3 -m src.main --mode long --track ai --dry-run
-  ```
+| 类型 | 本机 Antigravity 优先 | 云端 GitHub Actions 自动兜底 | 内容分工 |
+|---|---|---|---|
+| **每日 5 篇长文** | `08:00 / 11:00 / 14:00 / 18:00 / 21:00` | `08:15 / 11:15 / 14:15 / 18:15 / 21:15` | 08/14/21 点写 **AI 科技（3 篇）**；11/18 点写 **商业/汽车/国际热点（2 篇）** |
+| **每 2 小时 AI 快讯** | `08:20–22:20` 每 2 小时 | `08:35–22:35` 每 2 小时 | 320–550 字高互动微头条短讯 + 话题标签 |
+
+---
+
+## 零门槛配置（甚至 0 Secret 就能直接跑！）
+
+- **默认 0 配置即可运行**：GitHub Actions 会自动注入内置 `GITHUB_TOKEN`，同时用于调用免费的 **GitHub Models（DeepSeek / GPT）** + 自动发 **GitHub Issue** + 提交 `posts/` 归档。
+- **强烈建议加 1 个免费 Secret（可选）**：打开仓库 `Settings → Secrets and variables → Actions → New repository secret`：
+  - `LLM_API_KEY`：填入你的魔搭社区访问令牌（`ms-...`），优先用魔搭最新的 `deepseek-ai/DeepSeek-V4.1-Flash-1214:auto`，魔粒不够时自动回退 GitHub Models。
+  - *(可选)* `TAVILY_API_KEY`：Tavily 每月 1000 次免费搜索增强。

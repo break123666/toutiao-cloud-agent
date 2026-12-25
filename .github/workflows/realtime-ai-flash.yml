@@ -1,27 +1,29 @@
-name: Realtime AI Flash News (Every 2h Cloud Fallback -> Gmail)
+name: Realtime AI Flash News (Every 2h -> GitHub Native)
 
 on:
   schedule:
     # 北京时间 (UTC+8): 08:35, 10:35, 12:35, 14:35, 16:35, 18:35, 20:35, 22:35
-    # 比本机 Antigravity (:20) 晚 15 分钟：电脑开机时由本机写完自动跳过；电脑关机时云端 DeepSeek 自动接棒
+    # 比本机 Antigravity (:20) 晚 15 分钟：电脑开机时本机已写完自动跳过；电脑关机时云端自动接棒
     - cron: '35 0,2,4,6,8,10,12,14 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
-        description: '仅试跑不发邮件不更新台账'
+        description: '仅试跑不发 Issue 不提交'
         required: false
         default: false
         type: boolean
 
 permissions:
   contents: write
+  issues: write
+  models: read
 
 concurrency:
   group: toutiao-ledger-write
   cancel-in-progress: false
 
 jobs:
-  generate-flash-and-email:
+  generate-flash-and-publish:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -32,8 +34,10 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Generate AI flash news (skip if local Antigravity already completed slot)
+      - name: Generate AI flash news and publish GitHub Issue
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://api-inference.modelscope.cn/v1' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_MODEL: ${{ secrets.LLM_MODEL || 'deepseek-ai/DeepSeek-V4.1-Flash-1214:auto' }}
@@ -41,29 +45,24 @@ jobs:
           FALLBACK_LLM_API_KEY: ${{ secrets.FALLBACK_LLM_API_KEY }}
           FALLBACK_LLM_MODEL: ${{ secrets.FALLBACK_LLM_MODEL }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-          GMAIL_USER: ${{ secrets.GMAIL_USER }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          GMAIL_TO: ${{ secrets.GMAIL_TO }}
-          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT || '465' }}
         run: |
           FLAGS=""
           if [ "${{ github.event_name }}" = "schedule" ]; then
             FLAGS="$FLAGS --skip-if-slot-done"
           fi
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
             FLAGS="$FLAGS --dry-run"
           fi
           python -m src.main --mode flash $FLAGS
 
-      - name: Commit updated dedup ledger
+      - name: Commit post archive and updated ledger
         if: ${{ github.event.inputs.dry_run != 'true' }}
         run: |
           git config user.name "toutiao-cloud-agent"
           git config user.email "actions@users.noreply.github.com"
-          git add data/ledger.json
+          git add data/ledger.json posts/ || true
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update dedup ledger after cloud ai flash"
+            git commit -m "chore: archive cloud ai flash and update ledger"
             git pull --rebase origin main || true
             git push
           fi

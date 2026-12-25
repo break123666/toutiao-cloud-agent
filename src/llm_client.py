@@ -88,17 +88,17 @@ def _call_provider(
 
 
 def generate_structured_json(
-    primary: LLMProvider,
-    fallback: LLMProvider | None,
+    providers: list[LLMProvider],
     *,
     system_prompt: str,
     user_prompt: str,
     temperature: float = 0.7,
     max_tokens: int = 4096,
 ) -> tuple[dict[str, Any], str]:
-    providers = [primary] + ([fallback] if fallback else [])
-    errors: list[str] = []
+    if not providers:
+        raise RuntimeError("No LLM provider configured (set LLM_API_KEY or GITHUB_TOKEN)")
 
+    errors: list[str] = []
     for provider in providers:
         try:
             raw = _call_provider(

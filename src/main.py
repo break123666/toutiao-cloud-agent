@@ -5,7 +5,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .config import LEDGER_PATH, OUTPUT_DIR, PROMPTS_DIR, load_config
+from .config import LEDGER_PATH, POSTS_DIR, PROMPTS_DIR, ROOT_DIR, load_config
 from .dedup import (
     compute_slot_id,
     filter_fresh_news,
@@ -15,7 +15,7 @@ from .dedup import (
     record_entry,
     save_ledger,
 )
-from .email_sender import build_email_message, render_article_email, send_gmail
+from .github_publisher import create_github_issue, format_post_markdown
 from .llm_client import generate_structured_json
 from .news_fetcher import NewsItem, enrich_top_candidates, fetch_news
 
@@ -82,7 +82,6 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
     fresh_items = filter_fresh_news(raw_items, ledger, lookback_days=lookback_days)
     candidates = fresh_items if fresh_items else raw_items[:10]
 
-    # Deep full-article & cross-source enrichment for long articles
     if mode == "long":
         print("[main] enriching top candidates with full article text + cross-source coverage...")
         candidates = enrich_top_candidates(candidates, top_n=5)
@@ -109,8 +108,7 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
     )
 
     result, provider_label = generate_structured_json(
-        cfg.primary_llm,
-        cfg.fallback_llm,
+        cfg.providers,
         system_prompt=system_prompt,
         user_prompt=user_prompt,
         temperature=0.72,
@@ -124,62 +122,63 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
         title = str(result.get("main_title") or topic or "今日热点深度观察").strip()
         alt_titles = [str(t).strip() for t in (result.get("alt_titles") or []) if str(t).strip()]
         body_md = str(result.get("body_markdown") or "").strip()
-        badge = "头条长文 · AI科技（云端DeepSeek兜底）" if track == "ai" else "头条长文 · 商业热点（云端DeepSeek兜底）"
-        subject = f"[头条长文·{'AI科技' if track == 'ai' else '商业热点'}] {title}"
-        subdir = OUTPUT_DIR / date_str / "articles"
+        track_label = "AI科技" if track == "ai" else "商业热点"
+        badge = f"头条长文 · {track_label}（云端自动兜底）"
+        issue_title = f"[头条长文·{track_label}] {title}"
+        labels = ["头条长文", track_label, "云端自动兜底"]
+        subdir = POSTS_DIR / date_str / "articles"
     else:
         title = str(result.get("headline") or topic or "实时AI快讯").strip()
         alt_titles = []
         body_md = str(result.get("body_text") or "").strip()
-        badge = "AI微头条快讯（云端DeepSeek兜底）"
-        subject = f"[AI微头条快讯] {title}"
-        subdir = OUTPUT_DIR / date_str / "flash"
+        badge = "AI微头条快讯（云端自动兜底）"
+        issue_title = f"[AI微头条] {title}"
+        labels = ["AI微头条快讯", "AI科技", "云端自动兜底"]
+        subdir = POSTS_DIR / date_str / "flash"
 
     if not body_md:
         raise RuntimeError(f"LLM returned empty body: {result}")
 
-    plain_text, html_body = render_article_email(
+    post_markdown = format_post_markdown(
         badge=badge,
         title=title,
         alt_titles=alt_titles,
         body_markdown=body_md,
         source_urls=source_urls,
         provider_label=f"cloud/{provider_label}",
+        slot_id=slot_id,
     )
 
     subdir.mkdir(parents=True, exist_ok=True)
     out_file = subdir / f"{time_str}-{slugify(title)}.md"
-    out_file.write_text(plain_text, encoding="utf-8")
-    print(f"[main] saved draft to {out_file}")
+    out_file.write_text(post_markdown, encoding="utf-8")
+    print(f"[main] saved post to {out_file}")
 
-    emailed = False
     if dry_run:
-        print("[main] --dry-run enabled: skipping Gmail send & ledger update.")
+        print("[main] --dry-run enabled: skipping GitHub Issue & ledger update.")
     else:
-        msg = build_email_message(
-            cfg.email,
-            subject=subject,
-            plain_text=plain_text,
-            html_body=html_body,
-            attachment_filename=out_file.name,
-            attachment_content=plain_text,
+        issue_url = create_github_issue(
+            cfg.github,
+            issue_title=issue_title,
+            issue_body=post_markdown,
+            labels=labels,
+            repo_dir=ROOT_DIR,
         )
-        send_gmail(cfg.email, msg)
-        emailed = True
-        print(f"[main] sent email to {cfg.email.to_addr}: {subject}")
+        print(f"[main] published GitHub Issue: {issue_url}")
 
         record_entry(
             ledger,
             slot_id=slot_id,
-            author="cloud-deepseek",
+            author=f"cloud/{provider_label}",
             mode=mode,
             track=track,
             topic=topic or title,
             title=title,
             source_urls=source_urls,
-            output_file=str(out_file.relative_to(OUTPUT_DIR.parent)),
-            emailed=emailed,
+            output_file=str(out_file.relative_to(ROOT_DIR)),
+            emailed=False,
         )
+        ledger["entries"][-1]["issue_url"] = issue_url
         save_ledger(LEDGER_PATH, ledger)
         print(f"[main] updated ledger ({len(ledger['entries'])} entries)")
 
@@ -187,10 +186,10 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Toutiao Cloud Content Agent (ModelScope DeepSeek -> Gmail)")
+    parser = argparse.ArgumentParser(description="Toutiao 100% GitHub-Native Content Agent")
     parser.add_argument("--mode", choices=["long", "flash"], required=True, help="long=长文, flash=AI实时微头条")
     parser.add_argument("--track", choices=["auto", "ai", "hot"], default="auto", help="长文赛道")
-    parser.add_argument("--dry-run", action="store_true", help="仅生成并保存到本地，不发邮件不写台账")
+    parser.add_argument("--dry-run", action="store_true", help="仅生成并保存到本地，不发 Issue 不写台账")
     parser.add_argument(
         "--skip-if-slot-done",
         action="store_true",

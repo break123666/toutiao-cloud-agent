@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from .config import GitHubConfig
+
+LABEL_COLORS: dict[str, str] = {
+    "头条长文": "d93f0b",
+    "AI微头条快讯": "0e8a16",
+    "AI科技": "1d76db",
+    "商业热点": "fbca04",
+    "本机Antigravity": "5319e7",
+    "云端自动兜底": "006b75",
+}
+
+
+def format_post_markdown(
+    *,
+    badge: str,
+    title: str,
+    alt_titles: list[str],
+    body_markdown: str,
+    source_urls: list[str],
+    provider_label: str,
+    slot_id: str,
+) -> str:
+    sections: list[str] = [f"> **{badge}** ｜ 槽位 `{slot_id}` ｜ 生成通道 `{provider_label}`"]
+
+    if alt_titles:
+        alt_lines = "\n".join(f"{i}. {t}" for i, t in enumerate(alt_titles, 1))
+        sections.append(f"### 备选高点击标题\n\n{alt_lines}")
+
+    sections.append(f"---\n\n# {title}\n\n{body_markdown}\n\n---")
+
+    if source_urls:
+        src_lines = "\n".join(f"- {u}" for u in source_urls)
+        sections.append(f"### 参考信源\n\n{src_lines}")
+
+    sections.append("*(发完今日头条后，直接点击下方 **Close issue** 即可归档为已发布)*")
+    return "\n\n".join(sections) + "\n"
+
+
+def _ensure_labels_via_api(cfg: GitHubConfig, labels: list[str]) -> None:
+    if not cfg.token or not cfg.repository:
+        return
+    headers = {
+        "Authorization": f"Bearer {cfg.token}",
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json",
+    }
+    for label in labels:
+        payload = json.dumps(
+            {
+                "name": label,
+                "color": LABEL_COLORS.get(label, "cfd3d7"),
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://api.github.com/repos/{cfg.repository}/labels",
+            data=payload,
+            headers=headers,
+            method="POST",
+        )
+        try:
+            urllib.request.urlopen(req, timeout=10).close()
+        except urllib.error.HTTPError:
+            # 422 already exists or permission limited -> safe to ignore
+            pass
+        except Exception:
+            pass
+
+
+def create_github_issue(
+    cfg: GitHubConfig,
+    *,
+    issue_title: str,
+    issue_body: str,
+    labels: list[str],
+    repo_dir: Path | None = None,
+) -> str:
+    """Publish formatted article as a GitHub Issue via REST API (Actions) or gh CLI (local Mac)."""
+    if cfg.token and cfg.repository:
+        _ensure_labels_via_api(cfg, labels)
+        url = f"https://api.github.com/repos/{cfg.repository}/issues"
+        payload = json.dumps(
+            {
+                "title": issue_title,
+                "body": issue_body,
+                "labels": labels,
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {cfg.token}",
+                "Accept": "application/vnd.github+json",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        return str(data.get("html_url", ""))
+
+    # Local fallback using already-authenticated `gh` CLI
+    gh_bin = shutil.which("gh") or "/Users/machengqiang/.local/bin/gh"
+    for label in labels:
+        subprocess.run(
+            [gh_bin, "label", "create", label, "--color", LABEL_COLORS.get(label, "cfd3d7"), "--force"],
+            cwd=repo_dir,
+            capture_output=True,
+            text=True,
+        )
+
+    cmd = [gh_bin, "issue", "create", "--title", issue_title, "--body", issue_body]
+    for label in labels:
+        cmd.extend(["--label", label])
+    proc = subprocess.run(cmd, cwd=repo_dir, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"gh issue create failed: {proc.stderr.strip()}")
+    return proc.stdout.strip().splitlines()[-1].strip()
