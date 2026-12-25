@@ -23,12 +23,13 @@ BJT = timezone(timedelta(hours=8))
 
 
 def infer_long_track(now_bjt: datetime) -> str:
-    # 08:00 / 14:00 / 21:00 -> ai (3 articles/day)
-    # 11:00 / 18:00         -> hot (2 articles/day: business / auto / world)
+    # 基于头条 299 篇对标实测，将主力切向高阅读的财经民生，AI 仅保留大众可感知硬选题：
+    # 08:00 / 11:00 / 18:00 -> hot (3 篇/天：财经民生、钱包物价、社保养老、汽车与商业大事件)
+    # 14:00 / 21:00         -> ai  (2 篇/天：泛大众 AI 科技——巨头博弈/隐私就业冲击/消费级硬突破)
     hour = now_bjt.hour
-    if hour in (10, 11, 12, 17, 18, 19):
-        return "hot"
-    return "ai"
+    if hour in (13, 14, 15, 20, 21, 22):
+        return "ai"
+    return "hot"
 
 
 def slugify(text: str) -> str:
@@ -95,15 +96,18 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
     system_prompt = prompt_file.read_text(encoding="utf-8")
 
     track_desc = (
-        "AI与科技前沿（大模型、算力芯片、AI应用、科技巨头动态）"
+        "泛大众 AI 与科技博弈（只选普通人秒懂、有切身冲突的事件：巨头命运与芯片博弈、冲击就业/隐私/伦理的 AI 事件、直接影响消费与产业洗牌的硬突破；严禁纯技术参数、底层架构和 ToB 发布会水稿）"
         if track == "ai"
-        else "商业、新能源汽车、产业洗牌或国际重大财经科技热点"
+        else "财经民生与商业大事件（优先普通人切身钱包议题：社保/养老/医保/存款利率/油价物价、新能源汽车与消费市场变局、知名企业财务与商业洗牌、重大国际经贸事件；严禁荐股和投资买卖指令）"
     )
     user_prompt = (
         f"当前北京时间：{now_bjt.strftime('%Y年%m月%d日 %H:%M')}\n"
         f"本次赛道：{track_desc}\n\n"
         f"以下近期已写过的选题严禁重复：\n{avoid_block}\n\n"
-        f"以下是刚刚抓取的最新真实资讯候选（前几条已附原文摘录和同话题交叉报道），请优先挑选素材最扎实、信息量最足的一条深挖，严格基于素材事实写作，严禁编造素材里没有的数字，**绝对禁止水内容、凑字数、空洞抒情和车轱辘废话**（每段必须有新增事实、数据或硬判断，宁精勿水）：\n\n"
+        f"以下是刚刚抓取的最新真实资讯候选（前几条已附原文摘录和同话题交叉报道），请优先挑选与普通人切身利益或强公共冲突最相关、素材最扎实的一条深挖：\n"
+        f"- 严格基于素材事实写作，严禁编造数字和虚构人物故事；\n"
+        f"- 绝对禁止水内容、凑字数、空洞抒情和固定模板套话；\n"
+        f"- 标题控制在 15-25 字（快讯 ≤20 字），尽量不用冒号，不藏主语搞低质标题党。\n\n"
         f"{format_news_context(candidates)}"
     )
 
@@ -122,7 +126,7 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
         title = str(result.get("main_title") or topic or "今日热点深度观察").strip()
         alt_titles = [str(t).strip() for t in (result.get("alt_titles") or []) if str(t).strip()]
         body_md = str(result.get("body_markdown") or "").strip()
-        track_label = "AI科技" if track == "ai" else "商业热点"
+        track_label = "AI科技" if track == "ai" else "财经民生"
         badge = f"头条长文 · {track_label}（云端自动兜底）"
         issue_title = f"[头条长文·{track_label}] {title}"
         labels = ["头条长文", track_label, "云端自动兜底"]

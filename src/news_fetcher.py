@@ -35,8 +35,12 @@ AI_FEEDS: list[tuple[str, str]] = [
 
 HOT_FEEDS: list[tuple[str, str]] = [
     (
+        "GoogleNews-民生钱包-CN",
+        "https://news.google.com/rss/search?q=%E5%85%BB%E8%80%81%E9%87%91+OR+%E5%8C%BB%E4%BF%9D+OR+%E5%AD%98%E6%AC%BE%E5%88%A9%E7%8E%87+OR+%E6%B2%B9%E4%BB%B7+OR+%E7%A4%BE%E4%BF%9D+OR+%E6%B6%88%E8%B4%B9%E7%89%A9%E4%BB%B7+OR+%E7%BD%91%E7%BA%A6%E8%BD%A6+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    ),
+    (
         "GoogleNews-汽车商业-CN",
-        "https://news.google.com/rss/search?q=%E4%B8%AD%E5%9B%BD%E6%B1%BD%E8%BD%A6+OR+%E6%96%B0%E8%83%BD%E6%BA%90%E6%B1%BD%E8%BD%A6+OR+%E8%8A%AF%E7%89%87+OR+%E8%B4%A2%E7%BB%8F+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        "https://news.google.com/rss/search?q=%E6%96%B0%E8%83%BD%E6%BA%90%E6%B1%BD%E8%BD%A6+OR+%E8%BD%A6%E4%BC%81+OR+%E8%B4%A2%E6%8A%A5+OR+%E9%80%80%E5%B8%82+OR+%E6%A5%BC%E5%B8%82+OR+%E8%B4%A2%E7%BB%8F+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
     ),
     (
         "GoogleNews-商业头条-CN",

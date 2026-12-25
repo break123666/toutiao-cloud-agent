@@ -53,7 +53,7 @@ def publish_local(
 
     body_md = body_file.read_text(encoding="utf-8").strip()
     if mode == "long":
-        track_label = "AI科技" if resolved_track == "ai" else "商业热点"
+        track_label = "AI科技" if resolved_track == "ai" else "财经民生"
         badge = f"头条长文 · {track_label}（Antigravity 本机优先）"
         issue_title = f"[头条长文·{track_label}] {title}"
         labels = ["头条长文", track_label, "本机Antigravity"]
