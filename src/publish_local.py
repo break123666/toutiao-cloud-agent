@@ -13,11 +13,14 @@ from .dedup import (
     DAILY_HARD_CAP,
     DAILY_LONG_TARGET,
     DAILY_TARGET_TOTAL,
+    append_archive_entry,
     compute_slot_id,
     count_day_entries,
     load_ledger,
+    post_day_dir,
     record_entry,
     save_ledger,
+    sync_metrics_row,
 )
 from .github_publisher import create_github_issue, format_post_markdown, sanitize_flash_body
 from .main import infer_flash_track, infer_long_track, slugify
@@ -28,7 +31,7 @@ BJT = timezone(timedelta(hours=8))
 def _sync_to_github(slot_id: str, post_rel_path: str) -> None:
     cmds = [
         ["git", "pull", "--rebase", "origin", "main"],
-        ["git", "add", "data/ledger.json", post_rel_path],
+        ["git", "add", "data/ledger.json", "data/archive", "data/metrics", post_rel_path],
         ["git", "commit", "-m", f"chore: publish {slot_id} by local Antigravity"],
         ["git", "push", "origin", "main"],
     ]
@@ -100,7 +103,7 @@ def publish_local(
         badge = f"头条长文 · {track_label}（Antigravity 本机优先）"
         issue_title = f"[头条长文·{track_label}] {title}"
         labels = ["头条长文", track_label, "本机Antigravity"]
-        subdir = POSTS_DIR / date_str / "articles"
+        subdir = post_day_dir(POSTS_DIR, date_str) / "articles"
     else:
         if resolved_track == "ai":
             badge = "科技微头条（Antigravity 本机优先）"
@@ -110,7 +113,7 @@ def publish_local(
             badge = "热点微头条（Antigravity 本机优先）"
             issue_title = f"[热点微头条] {title}"
             labels = ["热点微头条", "财经民生", "本机Antigravity"]
-        subdir = POSTS_DIR / date_str / "flash"
+        subdir = post_day_dir(POSTS_DIR, date_str) / "flash"
 
     post_markdown = format_post_markdown(
         badge=badge,
@@ -151,8 +154,11 @@ def publish_local(
             emailed=False,
         )
         ledger["entries"][-1]["issue_url"] = issue_url
+        entry = ledger["entries"][-1]
         save_ledger(LEDGER_PATH, ledger)
-        print(f"[publish_local] claimed slot {slot_id} in ledger")
+        append_archive_entry(entry)
+        sync_metrics_row(entry)
+        print(f"[publish_local] claimed slot {slot_id} in ledger, archive & metrics index")
 
         if push_git:
             _sync_to_github(slot_id, post_rel_path)

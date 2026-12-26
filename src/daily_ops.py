@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import LEDGER_PATH, POSTS_DIR, ROOT_DIR, load_config
-from .dedup import load_ledger
+from .dedup import load_ledger, post_day_dir
 from .github_publisher import create_github_issue
 
 BJT = timezone(timedelta(hours=8))
@@ -88,17 +88,19 @@ def build_daily_digest_markdown(ledger: dict[str, Any], date_str: str) -> tuple[
     return body, len(longs), len(flashes)
 
 
+DIGEST_PUBLISHED_MARKER = "<!-- digest-issue-published -->"
+
+
 def publish_daily_digest(date_str: str, *, push_git: bool = False, skip_if_exists: bool = False) -> Path | None:
-    out_dir = POSTS_DIR / date_str
+    out_dir = post_day_dir(POSTS_DIR, date_str)
     digest_path = out_dir / "DAILY_DIGEST.md"
-    if skip_if_exists and digest_path.exists():
-        print(f"[daily_ops] daily digest already exists: {digest_path}")
+    if skip_if_exists and digest_path.exists() and DIGEST_PUBLISHED_MARKER in digest_path.read_text(encoding="utf-8"):
+        print(f"[daily_ops] daily digest issue already published: {digest_path}")
         return None
 
     ledger = load_ledger(LEDGER_PATH)
     body, n_long, n_flash = build_daily_digest_markdown(ledger, date_str)
     out_dir.mkdir(parents=True, exist_ok=True)
-    digest_path.write_text(body, encoding="utf-8")
 
     cfg = load_config()
     issue_title = f"[每日复盘看板] {date_str} 共产出 {n_long + n_flash} 篇（长文 {n_long} + 微头条 {n_flash}）"
@@ -109,6 +111,7 @@ def publish_daily_digest(date_str: str, *, push_git: bool = False, skip_if_exist
         labels=["每日复盘"],
         repo_dir=ROOT_DIR,
     )
+    digest_path.write_text(f"{body}\n{DIGEST_PUBLISHED_MARKER}\n", encoding="utf-8")
     print(f"[daily_ops] published daily digest: {issue_url}")
 
     if push_git:

@@ -11,12 +11,15 @@ from src.dedup import (
     DAILY_TARGET_TOTAL,
     FLASH_SLOTS,
     LONG_SLOTS,
+    append_archive_entry,
     compute_slot_id,
     count_day_entries,
     filter_fresh_news,
     is_similar_topic,
     is_slot_done,
+    post_day_dir,
     record_entry,
+    sync_metrics_row,
 )
 from src.github_publisher import format_post_markdown, sanitize_flash_body
 from src.llm_client import extract_json_object, generate_structured_json
@@ -122,6 +125,62 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertNotIn("AI资讯", cleaned)
         self.assertNotIn("#AI资讯", cleaned)
         self.assertIn("#人工智能 #OpenAI", cleaned)
+
+    def test_monthly_archive_and_metrics_preserve_muse_data(self) -> None:
+        import csv
+        import json
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(post_day_dir(root / "posts", "2026-12-26"), root / "posts" / "2026-12" / "2026-12-26")
+
+            entry = {
+                "created_at": "2026-12-26T09:23:25+08:00",
+                "slot_id": "2026-12-26:flash:09",
+                "author": "local-antigravity",
+                "mode": "flash",
+                "track": "hot",
+                "topic": "娃哈哈停工",
+                "title": "娃哈哈停工僵持，没书面方案员工拒复工",
+                "source_urls": ["https://example.com/1"],
+                "output_file": "posts/2026-12/2026-12-26/flash/0923-test.md",
+                "emailed": False,
+                "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/37",
+            }
+            arch_path = append_archive_entry(entry, archive_dir=root / "archive")
+            self.assertEqual(arch_path.name, "2026-12.jsonl")
+            lines = [json.loads(line) for line in arch_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            self.assertEqual(len(lines), 1)
+
+            csv_path = sync_metrics_row(entry, metrics_dir=root / "metrics")
+            self.assertEqual(csv_path.name, "2026-12.csv")
+
+            # Simulate Muse filling in performance metrics later
+            with csv_path.open("r", encoding="utf-8", newline="") as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual(rows[0]["issue_number"], "37")
+            self.assertEqual(rows[0]["reads"], "")
+            rows[0]["published_to_toutiao"] = "yes"
+            rows[0]["reads"] = "18500"
+            rows[0]["comments"] = "214"
+            rows[0]["updated_by"] = "muse:2026-12-27"
+            with csv_path.open("w", encoding="utf-8", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+                writer.writeheader()
+                writer.writerows(rows)
+
+            # Re-sync metadata after title tweak must preserve Muse metrics untouched
+            updated_entry = dict(entry, title="娃哈哈停工僵持，员工拒签口头复工")
+            sync_metrics_row(updated_entry, metrics_dir=root / "metrics")
+            with csv_path.open("r", encoding="utf-8", newline="") as f:
+                rows_after = list(csv.DictReader(f))
+            self.assertEqual(len(rows_after), 1)
+            self.assertEqual(rows_after[0]["title"], "娃哈哈停工僵持，员工拒签口头复工")
+            self.assertEqual(rows_after[0]["reads"], "18500")
+            self.assertEqual(rows_after[0]["comments"], "214")
+            self.assertEqual(rows_after[0]["updated_by"], "muse:2026-12-27")
 
     def test_dedup_filters_used_urls_and_similar_titles(self) -> None:
         ledger = {"version": 1, "entries": []}

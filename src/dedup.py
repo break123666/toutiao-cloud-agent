@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import difflib
 import json
 import re
@@ -7,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from .config import ARCHIVE_DIR, METRICS_DIR
 from .news_fetcher import NewsItem
 
 BJT = timezone(timedelta(hours=8))
@@ -15,6 +17,36 @@ DAILY_TARGET_TOTAL = 25
 DAILY_HARD_CAP = 30
 DAILY_LONG_TARGET = 16
 DAILY_FLASH_TARGET = 9
+LEDGER_HOT_LIMIT = 900
+
+METRICS_FIELDNAMES: tuple[str, ...] = (
+    "issue_number",
+    "date",
+    "slot_id",
+    "mode",
+    "track",
+    "author",
+    "title",
+    "structure_type",
+    "output_file",
+    "issue_url",
+    "published_to_toutiao",
+    "impressions",
+    "reads",
+    "ctr",
+    "likes",
+    "comments",
+    "favorites",
+    "shares",
+    "review_notes",
+    "updated_by",
+)
+
+
+def post_day_dir(posts_dir: Path, date_str: str) -> Path:
+    """Return monthly-nested daily post directory: posts/YYYY-MM/YYYY-MM-DD."""
+    month_str = date_str[:7]
+    return posts_dir / month_str / date_str
 
 LONG_SLOTS: tuple[tuple[int, int], ...] = (
     (7, 0), (8, 0), (9, 0), (10, 0), (11, 0), (12, 0),
@@ -76,8 +108,119 @@ def load_ledger(path: Path) -> dict[str, Any]:
 
 def save_ledger(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    data["entries"] = data.get("entries", [])[-600:]
+    data["entries"] = data.get("entries", [])[-LEDGER_HOT_LIMIT:]
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def _extract_entry_date(entry: dict[str, Any]) -> str:
+    created_at = str(entry.get("created_at") or "").strip()
+    if len(created_at) >= 10 and created_at[4] == "-" and created_at[7] == "-":
+        return created_at[:10]
+    slot_id = str(entry.get("slot_id") or "").strip()
+    if len(slot_id) >= 10 and slot_id[4] == "-" and slot_id[7] == "-":
+        return slot_id[:10]
+    return datetime.now(BJT).strftime("%Y-%m-%d")
+
+
+def _extract_issue_number(issue_url: str) -> str:
+    url = (issue_url or "").strip().rstrip("/")
+    if not url:
+        return ""
+    tail = url.split("/")[-1]
+    return tail if tail.isdigit() else ""
+
+
+def append_archive_entry(entry: dict[str, Any], archive_dir: Path = ARCHIVE_DIR) -> Path:
+    """Permanently append or update an entry in data/archive/YYYY-MM.jsonl (never truncated)."""
+    date_str = _extract_entry_date(entry)
+    month_str = date_str[:7]
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    archive_path = archive_dir / f"{month_str}.jsonl"
+
+    rows: list[dict[str, Any]] = []
+    if archive_path.exists():
+        for raw in archive_path.read_text(encoding="utf-8").splitlines():
+            raw = raw.strip()
+            if raw:
+                rows.append(json.loads(raw))
+
+    entry_key = (
+        str(entry.get("issue_url") or "").strip(),
+        str(entry.get("output_file") or "").strip(),
+        str(entry.get("slot_id") or "").strip(),
+        str(entry.get("title") or "").strip(),
+    )
+    replaced = False
+    for idx, existing in enumerate(rows):
+        ex_issue = str(existing.get("issue_url") or "").strip()
+        ex_file = str(existing.get("output_file") or "").strip()
+        if (entry_key[0] and ex_issue == entry_key[0]) or (entry_key[1] and ex_file == entry_key[1]):
+            rows[idx] = dict(entry)
+            replaced = True
+            break
+    if not replaced:
+        rows.append(dict(entry))
+
+    archive_path.write_text(
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
+        encoding="utf-8",
+    )
+    return archive_path
+
+
+def sync_metrics_row(entry: dict[str, Any], metrics_dir: Path = METRICS_DIR) -> Path:
+    """Register article metadata in data/metrics/YYYY-MM.csv while preserving any Muse-filled metrics."""
+    date_str = _extract_entry_date(entry)
+    month_str = date_str[:7]
+    metrics_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = metrics_dir / f"{month_str}.csv"
+
+    rows: list[dict[str, str]] = []
+    if csv_path.exists():
+        with csv_path.open("r", encoding="utf-8", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                rows.append({k: (row.get(k) or "") for k in METRICS_FIELDNAMES})
+
+    issue_url = str(entry.get("issue_url") or "").strip()
+    issue_num = _extract_issue_number(issue_url)
+    output_file = str(entry.get("output_file") or "").strip()
+
+    meta_updates = {
+        "issue_number": issue_num,
+        "date": date_str,
+        "slot_id": str(entry.get("slot_id") or "").strip(),
+        "mode": str(entry.get("mode") or "").strip(),
+        "track": str(entry.get("track") or "").strip(),
+        "author": str(entry.get("author") or "").strip(),
+        "title": str(entry.get("title") or entry.get("topic") or "").strip(),
+        "output_file": output_file,
+        "issue_url": issue_url,
+    }
+
+    matched = False
+    for row in rows:
+        if (issue_num and row["issue_number"] == issue_num) or (
+            issue_url and row["issue_url"] == issue_url
+        ) or (output_file and row["output_file"] == output_file):
+            # Update structural link metadata only; never overwrite Muse-filled performance metrics.
+            for k, v in meta_updates.items():
+                if v:
+                    row[k] = v
+            matched = True
+            break
+
+    if not matched:
+        new_row = {k: "" for k in METRICS_FIELDNAMES}
+        new_row.update(meta_updates)
+        rows.append(new_row)
+
+    with csv_path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(METRICS_FIELDNAMES))
+        writer.writeheader()
+        writer.writerows(rows)
+
+    return csv_path
 
 
 def recent_entries(ledger: dict[str, Any], days: int = 7) -> list[dict[str, Any]]:

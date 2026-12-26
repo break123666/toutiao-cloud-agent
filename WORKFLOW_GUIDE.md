@@ -18,5 +18,7 @@
 
 ## 2. 永不失忆的共享中枢（跨对话同步真相源）
 - `data/viral_playbook.md`：爆款母题、高点击标题结构、扑街黑名单（总控台更新 → 全员读取）。
-- `data/ledger.json`：全量已发台账与防重槽位。
-- `posts/YYYY-MM-DD/`：每日长文、微头条及 `DAILY_DIGEST.md` 复盘总览。
+- `data/ledger.json`：近 900 条热防重台账与当日槽位计数。
+- `data/archive/YYYY-MM.jsonl`：按月永久全量文章索引（永不截断，保留每一篇历史记录）。
+- `data/metrics/YYYY-MM.csv`：文章与头条后台成绩（阅读量、展现、互动、内容结构）关联复盘表；每篇新稿自动登记元数据行，成绩列默认留空由 **Muse** 后续回填，系统更新元数据时绝不覆盖已填成绩。
+- `posts/YYYY-MM/YYYY-MM-DD/`：按月嵌套的每日长文（`articles/`）、微头条（`flash/`）及 `DAILY_DIGEST.md` 复盘总览。

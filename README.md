@@ -12,7 +12,7 @@
 1. 手机装一个 **GitHub App**（登录你的 `break123666` 账号），打开本仓库的 **Issues** 通知，每出一篇稿手机实时弹提醒。
 2. 点开 Issue → 全文和 3 个备选高点击标题排得干干净净，直接复制发今日头条。
 3. 发完头条顺手点一下 **Close issue**，天然变成你的「待发 / 已发」稿件看板！
-4. 所有历史成稿也同时永久归档在 `posts/YYYY-MM-DD/` 目录里（Muse 也能直接读这个公开仓库）。
+4. 所有历史成稿按月永久归档在 `posts/YYYY-MM/YYYY-MM-DD/`（全量索引存 `data/archive/YYYY-MM.jsonl`，复盘成绩关联表存 `data/metrics/YYYY-MM.csv`，Muse 可直接读取与回填阅读/互动数据）。
 
 ---
 

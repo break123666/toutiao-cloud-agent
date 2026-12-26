@@ -11,14 +11,17 @@ from .dedup import (
     DAILY_HARD_CAP,
     DAILY_LONG_TARGET,
     DAILY_TARGET_TOTAL,
+    append_archive_entry,
     compute_slot_id,
     count_day_entries,
     filter_fresh_news,
     is_slot_done,
     load_ledger,
+    post_day_dir,
     recent_entries,
     record_entry,
     save_ledger,
+    sync_metrics_row,
 )
 from .github_publisher import create_github_issue, format_post_markdown, sanitize_flash_body
 from .llm_client import generate_structured_json
@@ -189,7 +192,7 @@ def run(
         badge = f"头条长文 · {track_label}（云端自动兜底）"
         issue_title = f"[头条长文·{track_label}] {title}"
         labels = ["头条长文", track_label, "云端自动兜底"]
-        subdir = POSTS_DIR / date_str / "articles"
+        subdir = post_day_dir(POSTS_DIR, date_str) / "articles"
     else:
         title = str(result.get("headline") or topic or "今日热点微头条").strip()
         alt_titles = []
@@ -202,7 +205,7 @@ def run(
             badge = "热点微头条（云端自动兜底）"
             issue_title = f"[热点微头条] {title}"
             labels = ["热点微头条", "财经民生", "云端自动兜底"]
-        subdir = POSTS_DIR / date_str / "flash"
+        subdir = post_day_dir(POSTS_DIR, date_str) / "flash"
 
     if not body_md:
         raise RuntimeError(f"LLM returned empty body: {result}")
@@ -247,8 +250,11 @@ def run(
             emailed=False,
         )
         ledger["entries"][-1]["issue_url"] = issue_url
+        entry = ledger["entries"][-1]
         save_ledger(LEDGER_PATH, ledger)
-        print(f"[main] updated ledger ({len(ledger['entries'])} entries)")
+        append_archive_entry(entry)
+        sync_metrics_row(entry)
+        print(f"[main] updated ledger, monthly archive & metrics index ({len(ledger['entries'])} hot entries)")
 
     return out_file
 

@@ -73,7 +73,7 @@ jobs:
         run: |
           git config user.name "toutiao-cloud-agent"
           git config user.email "actions@users.noreply.github.com"
-          git add data/ledger.json posts/ || true
+          git add data/ledger.json data/archive data/metrics posts/ || true
           if ! git diff --cached --quiet; then
             git commit -m "chore: archive cloud ai flash and update ledger"
             git pull --rebase origin main || true

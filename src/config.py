@@ -6,6 +6,8 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
+ARCHIVE_DIR = DATA_DIR / "archive"
+METRICS_DIR = DATA_DIR / "metrics"
 PROMPTS_DIR = ROOT_DIR / "prompts"
 POSTS_DIR = ROOT_DIR / "posts"
 LEDGER_PATH = DATA_DIR / "ledger.json"
