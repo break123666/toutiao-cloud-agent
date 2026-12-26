@@ -17,6 +17,7 @@
    - 每晚 `22:20` 跑完最后一篇后自动生成 `[每日复盘看板]` GitHub Issue 并自动归档自身。
 
 ## 2. 永不失忆的共享中枢（跨对话同步真相源）
+- `~/.gemini/config/skills/toutiao-ops/SKILL.md` & `~/.gemini/config/rules/organization-and-memory.md`：全局头条运营 Skill 与长期记忆规则（主对话、改稿对话与定时流水线自动共用）。
 - `data/viral_playbook.md`：爆款母题、高点击标题结构、扑街黑名单（总控台更新 → 全员读取）。
 - `data/ledger.json`：近 900 条热防重台账与当日槽位计数。
 - `data/archive/YYYY-MM.jsonl`：按月永久全量文章索引（永不截断，保留每一篇历史记录）。
