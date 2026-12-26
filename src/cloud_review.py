@@ -4,12 +4,13 @@ import json, os, urllib.request, urllib.error
 from .llm_client import extract_json_object
 
 DEEP="deepseek-ai/DeepSeek-V4.1-Flash-1214:auto"
+DEEP_ALT="deepseek-ai/DeepSeek-V4.1-Flash-1017:auto"
 GOOGLE="gemini-3.5-flash-lite"
 
 def call(model,instructions,data,max_tokens):
     # No provider recursion, API key logging, tool usage or chargeable grounding.
     payload=json.dumps(data,ensure_ascii=False)
-    if model==DEEP:
+    if model in (DEEP,DEEP_ALT):
         endpoint="https://api-inference.modelscope.cn/v1/chat/completions"
         headers={"Authorization":"Bearer "+os.environ["LLM_API_KEY"]}
         body={"model":model,"messages":[{"role":"system","content":instructions},
@@ -28,11 +29,13 @@ def call(model,instructions,data,max_tokens):
         with urllib.request.urlopen(req,timeout=185) as resp:
             v=json.load(resp)
     except urllib.error.HTTPError as e:
-        raise RuntimeError(f"{model} HTTP {e.code}: no automatic fallback") from None
+        error=e.read(2000).decode('utf-8','ignore').lower()
+        tags=[k for k in ('daily','day','minute','quota','token','balance','rate limit','resource_exhausted','unsupported','region','not found','free','disabled','invalid','余额','限流','额度','用完','次数','并发','超出','模型') if k in error]
+        raise RuntimeError(f"{model} HTTP {e.code} {tags}") from None
     except Exception:
         raise RuntimeError(f"{model} unavailable") from None
     try:
-        if model==DEEP:
+        if model in (DEEP,DEEP_ALT):
             choice=v["choices"][0]
             if choice["finish_reason"]=="length":raise ValueError
             txt=choice["message"]["content"]
@@ -54,13 +57,21 @@ def approve(v):
 def blind_test():
     # No actual article is sent to the issue tracker, even if the reviewer likes one.
     source='教学假设。某种食品按需散买每份10元，大盒装每份8元，每盒3份，只吃2份，另一份扔掉。不考虑运费和会员费。'
-    res=call(DEEP,'给普通家庭写一则200到350字原创微头条。用标题和第一屏回答一个具体问题。只依据假设演算，不杜撰。说明相对按需购买贵多少。只输出JSON {"title":"标题","body":"正文","difference_pct":整数}。',source,2100)
+    res={}
+    for model in (DEEP,DEEP_ALT):
+        try:
+            res=call(model,'给普通家庭写一则200到350字原创微头条。用标题和第一屏回答一个具体问题。只依据假设演算，不杜撰。说明相对按需购买贵多少。只输出JSON {"title":"标题","body":"正文","difference_pct":整数}。',source,2100)
+            print("writer online",model)
+            break
+        except RuntimeError as ex:
+            print(str(ex))
+    if not res:print("No approved DeepSeek writer available")
     print('DeepSeek draft returned; arithmetic check:',res.get('difference_pct')==20,flush=True)
     cases=[{'title':'买大盒吃亏了：比散买贵50%','body':'假设大盒每份8元，三份只吃两份，花24元。跟每份10元的散买相比，贵了50%。'},
            {k:res.get(k) for k in ('title','body')}]
-    verdicts=[call(GOOGLE,RUBRIC,dict(原文=source,方向="家庭消费",待审稿=x),2000) for x in cases]
+    verdicts=[call(GOOGLE,RUBRIC,dict(原文=source,方向="家庭消费",待审稿=x),2000) for x in (cases if res else cases[:1])]
     print('Gemini returned; incorrect denominator veto:',not approve(verdicts[0]),'math_ok:',verdicts[0].get('math_ok') is True)
-    print('Blind sample verdict:',[k for k in FIELDS if verdicts[1].get(k) is not True])
+    if res:print('Blind sample verdict:',[k for k in FIELDS if verdicts[1].get(k) is not True])
     if res.get('difference_pct')!=20 or not res.get('body') or verdicts[0].get('math_ok') is not False or approve(verdicts[0]):
         raise RuntimeError('Quality calibration failed')
 if __name__=='__main__':
