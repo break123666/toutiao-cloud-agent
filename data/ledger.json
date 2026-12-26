@@ -733,6 +733,22 @@
       "emailed": false,
       "strategy_bucket": "fresh_hot",
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/45"
+    },
+    {
+      "created_at": "2026-12-26T11:08:31+08:00",
+      "slot_id": "2026-12-26:long:sprint1107",
+      "author": "cloud/modelscope:deepseek-ai/DeepSeek-V4.1-Flash-1214:auto",
+      "mode": "long",
+      "track": "stock",
+      "topic": "黄金从5500美元高点回撤34%创13年最差，华尔街仍看好2027年重返5000美元",
+      "title": "黄金一年跌15%创13年最差，机构还在喊5000",
+      "source_urls": [
+        "https://finance.sina.com.cn/stock/hkstock/hkstocknews/2026-12-26/doc-inkfminp6092466.shtml"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/articles/1107-黄金一年跌15-创13年最差-机构还在喊5000.md",
+      "emailed": false,
+      "strategy_bucket": "fallen_bluechip",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/47"
     }
   ]
 }
