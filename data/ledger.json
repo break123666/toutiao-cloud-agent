@@ -782,6 +782,25 @@
       "emailed": false,
       "strategy_bucket": "fresh_hot",
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/50"
+    },
+    {
+      "created_at": "2026-12-26T12:52:29+08:00",
+      "slot_id": "2026-12-26:long:1230",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "ai",
+      "topic": "SpaceX星舰第16次试飞实现人类首次一塔双捕、二级飞船放完24颗星链V3后被同塔机械臂夹回及2026中美航天对比",
+      "title": "星舰一塔双捕！放完24颗星链竟全夹回，中国咋追？",
+      "source_urls": [
+        "https://www.chinadaily.com.cn",
+        "https://www.thepaper.cn",
+        "https://www.news.cn",
+        "https://www.cnsa.gov.cn"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/articles/1252-星舰一塔双捕-放完24颗星链竟全夹回-中国咋追.md",
+      "emailed": false,
+      "strategy_bucket": "fresh_hot",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/51"
     }
   ]
 }
