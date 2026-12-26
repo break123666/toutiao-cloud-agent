@@ -147,7 +147,7 @@ def run(
             )
             return None
 
-    raw_items = fetch_news(track=track, tavily_api_key=cfg.tavily_api_key)
+    raw_items = fetch_news(track=track, tavily_api_key=cfg.tavily_api_key, mode=mode)
     if not raw_items:
         raise RuntimeError(f"Failed to fetch any news items for track={track}")
 

@@ -35,6 +35,7 @@ from src.main import infer_flash_track, infer_long_track, load_viral_playbook
 from src.news_fetcher import (
     NewsItem,
     extract_article_body_from_html,
+    load_finance_bank_items,
     parse_baidu_hot,
     parse_rss_or_atom,
     parse_thepaper_hot,
@@ -276,6 +277,16 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         # Low-CTR consumer trivia must be dropped when >= 6 strong candidates exist
         self.assertNotIn("龙利鱼拼接肉4招识破假主料", titles)
         self.assertNotIn("299和2999的羽绒服差在哪？拆开吊牌", titles)
+
+    def test_load_finance_bank_items(self) -> None:
+        stock_items = load_finance_bank_items(track="stock", mode="long")
+        hot_items = load_finance_bank_items(track="hot", mode="flash")
+        ai_items = load_finance_bank_items(track="ai", mode="long")
+        self.assertGreaterEqual(len(stock_items), 10)
+        self.assertGreaterEqual(len(hot_items), 10)
+        self.assertEqual(ai_items, [])
+        self.assertIn("已核验公开硬数据", stock_items[0].full_text)
+        self.assertIn("建议必配3图", stock_items[0].full_text)
 
     def test_track_schedule_inference(self) -> None:
         # 24 long slots = 14 hot + 8 stock + 2 ai (2026-12-26 real-CTR pivot)

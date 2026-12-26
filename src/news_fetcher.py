@@ -8,7 +8,10 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Iterable
+
+from .config import FINANCE_BANK_PATH
 
 HEADERS = {
     "User-Agent": (
@@ -99,6 +102,75 @@ LOW_CTR_DEMOTE_KEYWORDS = (
     "护工", "食谱", "做法", "养生", "穿衣", "取暖神器", "小太阳", "防骗指南", "识破",
     "几个妙招", "4招", "5招", "选购指南", "AI工牌", "避坑指南", "消费科普",
 )
+
+
+def load_finance_bank_items(
+    track: str,
+    mode: str = "",
+    bank_path: Path = FINANCE_BANK_PATH,
+) -> list[NewsItem]:
+    """Load verified high-CTR finance reserve topics from data/finance_topic_bank.json."""
+    if track == "ai" or not bank_path.exists():
+        return []
+    try:
+        payload = json.loads(bank_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"[news_fetcher] skipped finance_topic_bank: {exc}")
+        return []
+
+    rows = payload.get("topics") or []
+    matched: list[dict] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if row.get("status") == "archived":
+            continue
+        if row.get("track") != track:
+            continue
+        matched.append(row)
+
+    # Prefer exact mode matches (long for long slots, flash for flash slots) first
+    if mode in ("long", "flash"):
+        matched.sort(key=lambda r: 0 if r.get("mode") == mode else 1)
+
+    items: list[NewsItem] = []
+    for row in matched:
+        topic_id = str(row.get("id") or "").strip()
+        entity = str(row.get("entity") or "").strip()
+        hook_title = str(row.get("hook_title") or row.get("topic") or "").strip()
+        topic = str(row.get("topic") or hook_title).strip()
+        if not hook_title:
+            continue
+        facts = [str(f).strip() for f in (row.get("verified_facts") or []) if str(f).strip()]
+        images = [str(i).strip() for i in (row.get("image_ideas") or []) if str(i).strip()]
+        angle = str(row.get("angle") or "").strip()
+        pinned = str(row.get("pinned_comment") or "").strip()
+        source_hint = str(row.get("source_hint") or "公开财报/权威媒体").strip()
+
+        full_lines = [f"【储备库编号】{topic_id} ｜ 实名主体：{entity} ｜ 核心事件：{topic}"]
+        if facts:
+            full_lines.append("【已核验公开硬数据】")
+            full_lines.extend(f"- {f}" for f in facts)
+        if angle:
+            full_lines.append(f"【独家算账切角与底层规律】{angle}")
+        if images:
+            full_lines.append("【建议必配3图】" + " / ".join(images))
+        if pinned:
+            full_lines.append(f"【建议作者置顶神评】{pinned}")
+        full_lines.append(f"【公开核验信源】{source_hint}")
+
+        search_q = urllib.parse.quote(f"{entity} {topic}"[:40])
+        items.append(
+            NewsItem(
+                source=f"财经爆款储备库({topic_id})",
+                title=f"{entity}：{hook_title}" if entity and entity not in hook_title else hook_title,
+                url=f"https://www.toutiao.com/search/?keyword={search_q}",
+                published=str(payload.get("updated_at") or "储备库"),
+                summary=f"{topic}｜{angle}"[:280],
+                full_text="\n".join(full_lines),
+            )
+        )
+    return items
 
 
 def prioritize_and_filter_items(items: list[NewsItem], track: str) -> list[NewsItem]:
@@ -233,7 +305,8 @@ def enrich_top_candidates(items: list[NewsItem], top_n: int = 5) -> list[NewsIte
     head = items[:top_n]
 
     def _enrich_one(item: NewsItem) -> None:
-        item.full_text = fetch_article_full_text(item.url, timeout=7, max_chars=1500)
+        if not item.full_text:
+            item.full_text = fetch_article_full_text(item.url, timeout=7, max_chars=1500)
         item.related_headlines = fetch_cross_source_coverage(item.title, limit=3)
 
     with ThreadPoolExecutor(max_workers=5) as pool:
@@ -551,11 +624,15 @@ def _interleave_buckets(buckets: list[list[NewsItem]]) -> list[NewsItem]:
     return merged
 
 
-def fetch_news(track: str, tavily_api_key: str = "") -> list[NewsItem]:
+def fetch_news(track: str, tavily_api_key: str = "", mode: str = "") -> list[NewsItem]:
     ai_only = track == "ai"
     is_stock = track == "stock"
     feeds = AI_FEEDS if ai_only else (STOCK_FEEDS if is_stock else HOT_FEEDS)
     buckets: list[list[NewsItem]] = []
+
+    bank_items = load_finance_bank_items(track=track, mode=mode)
+    if bank_items:
+        buckets.append(bank_items)
 
     with ThreadPoolExecutor(max_workers=10) as pool:
         f_toutiao = pool.submit(fetch_toutiao_hot, 12 if not ai_only else 6, ai_only)
