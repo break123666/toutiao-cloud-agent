@@ -71,7 +71,7 @@ def produce(now,t,ledger,trial=False):
     except RuntimeError as e:
         if not any(x in str(e) for x in ('429','HTTP 50','unavailable')):raise
         print('Primary temporarily unavailable. One approved alternative only.',flush=True)
-        time.sleep(5)
+        time.sleep(28)
         model=DEEP_ALT
         raw=call(model,system,brief,16384 if mode=='long' else 8192)
     print('Writer:',model,flush=True)

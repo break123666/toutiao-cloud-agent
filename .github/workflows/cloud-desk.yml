@@ -1,5 +1,14 @@
 name: Cloud editorial desk
 on:
+  schedule:
+    - cron: '23 23 * * *'  # BJT slot 0720
+    - cron: '7 1 * * *'  # BJT slot 0900
+    - cron: '23 2 * * *'  # BJT slot 1020
+    - cron: '7 4 * * *'  # BJT slot 1200
+    - cron: '23 6 * * *'  # BJT slot 1420
+    - cron: '7 9 * * *'  # BJT slot 1700
+    - cron: '23 10 * * *'  # BJT slot 1820
+    - cron: '7 12 * * *'  # BJT slot 2000
   workflow_dispatch:
     inputs:
       test_slot:
@@ -23,3 +32,37 @@ jobs:
           TEST_SLOT: ${{ inputs.test_slot }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           TOUTIAO_GEMINI_FREE: ${{ secrets.TOUTIAO_GEMINI_FREE }}
+  editorial:
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: toutiao-ledger-write
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests
+      - name: Write and independently review one candidate
+        env:
+          TIME_SLOT: ${{ github.event.schedule }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          TOUTIAO_GEMINI_FREE: ${{ secrets.TOUTIAO_GEMINI_FREE }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 -m src.cloud_desk
+      - name: Register reviewed issue and archive for Muse
+        run: |
+          set -eu
+          git add data/ledger.json data/archive data/metrics posts/
+          if git diff --cached --quiet; then
+            echo '本时段没有新稿交付。跳过，不追补。' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'toutiao-cloud-agent'
+          git config user.email 'actions@users.noreply.github.com'
+          git commit -m 'Editorial desk: register approved draft and Issue'
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo '已通过原文证据检查和独立审稿，已登记交给 Muse，平台状态以实际回填为准。' >> "$GITHUB_STEP_SUMMARY"
