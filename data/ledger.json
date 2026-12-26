@@ -867,6 +867,22 @@
       "emailed": false,
       "strategy_bucket": "fresh_hot",
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/58"
+    },
+    {
+      "created_at": "2026-12-26T15:38:50+08:00",
+      "slot_id": "2026-12-26:long:1530",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2026年底京东美团淘宝闪购三家外卖骑手社保与补贴实账",
+      "title": "骑手社保三家全开缴，京东掏两千、美团补一半怎么选",
+      "source_urls": [
+        "https://www.news.cn"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/articles/1538-骑手社保三家全开缴-京东掏两千-美团补一半怎么选.md",
+      "emailed": false,
+      "strategy_bucket": "evergreen_pain",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/59"
     }
   ]
 }
