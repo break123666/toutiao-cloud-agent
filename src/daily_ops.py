@@ -23,6 +23,8 @@ from .dedup import (
     VIRAL_MIN_COMMENTS,
     VIRAL_MIN_IMPRESSIONS,
     VIRAL_MIN_READS,
+    _bjt_stamp,
+    _parse_int_metric,
     append_iteration_log,
     get_strategy_bucket,
     load_ledger,
@@ -316,15 +318,30 @@ def update_sprint_mode(
             }
 
     if status.get("manual_sprint"):
+        status["manual_override"] = True
+        status["trigger_source"] = "manual"
         status["reason"] = f"手动冲刺，完整回填 {complete}/{summary['published_count']}，不据此判断当日表现。" + reason
+    elif status["mode"] == "followup":
+        status["manual_override"] = bool(force_mode == "followup")
+        status["trigger_source"] = "manual" if force_mode == "followup" else "auto_followup"
+    elif status["mode"] == "sprint":
+        status["manual_override"] = False
+        status["trigger_source"] = "auto_metrics_16h"
     elif not ready and status["mode"] == "watch":
+        status["manual_override"] = False
+        status["trigger_source"] = "auto_blocked_missing_or_partial_metrics"
         status["reason"] = f"发布或回填待确认，完整回填 {complete}/{summary['published_count']}，暂不自动冲刺。"
+    else:
+        status["manual_override"] = False
+        status["trigger_source"] = f"auto_{status['mode']}"
     path = save_sprint_status(status, path=sprint_path)
     log_path = append_iteration_log(
         {
             "date": date_str,
             "hour_bjt": hour_bjt,
             "event_type": f"manual_{force_mode}" if force_mode else "hourly_sync",
+            "trigger_source": status["trigger_source"],
+            "manual_override": status["manual_override"],
             "mode": status["mode"],
             "sprint_active": status["sprint_active"],
             "prev_strategy_bucket": prev_bucket,
@@ -366,19 +383,27 @@ def build_weekly_review_markdown(
     months = sorted({d[:7] for d in valid_dates})
 
     rows: list[dict[str, str]] = []
-    for ym in months:
-        p = metrics_dir / f"{ym}.csv"
-        if p.exists():
-            with p.open("r", encoding="utf-8", newline="") as f:
-                for row in csv.DictReader(f):
-                    if (row.get("date") or "").strip() in valid_dates:
-                        rows.append(row)
+    for p in sorted(metrics_dir.glob("????-??.csv")):
+        with p.open("r", encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                pub = (row.get("published_at") or "").strip()
+                eff_day = _bjt_stamp(pub)[:10] if pub else (row.get("date") or "").strip()
+                if eff_day in valid_dates:
+                    rows.append(row)
+
+    def _num_opt(v: str) -> int | None:
+        return _parse_int_metric(v)
 
     def _num(v: str) -> int:
-        digits = "".join(ch for ch in str(v or "") if ch.isdigit())
-        return int(digits) if digits else 0
+        parsed = _num_opt(v)
+        return parsed if parsed is not None else 0
 
-    measured = [r for r in rows if _num(r.get("reads", "")) > 0 or _num(r.get("impressions", "")) > 0 or _num(r.get("comments", "")) > 0]
+    def _is_measured(r: dict[str, str]) -> bool:
+        return any(_num_opt(r.get(k, "")) is not None for k in ("reads", "impressions", "comments"))
+
+    measured = [r for r in rows if _is_measured(r)]
+    unmeasured = [r for r in rows if not _is_measured(r)]
+    zero_reads_measured = [r for r in measured if _num_opt(r.get("reads", "")) == 0]
     virals = [
         r
         for r in measured
@@ -396,7 +421,7 @@ def build_weekly_review_markdown(
 
     bucket_lines: list[str] = []
     for bid, items in sorted(bucket_stats.items(), key=lambda kv: len(kv[1]), reverse=True):
-        m_items = [x for x in items if _num(x.get("reads", "")) > 0 or _num(x.get("impressions", "")) > 0]
+        m_items = [x for x in items if _is_measured(x)]
         avg_reads = int(sum(_num(x.get("reads", "")) for x in m_items) / len(m_items)) if m_items else 0
         max_reads = max((_num(x.get("reads", "")) for x in m_items), default=0)
         v_cnt = sum(
@@ -419,7 +444,7 @@ def build_weekly_review_markdown(
 
     model_lines: list[str] = []
     for ml, items in sorted(model_stats.items(), key=lambda kv: len(kv[1]), reverse=True):
-        m_items = [x for x in items if _num(x.get("reads", "")) > 0 or _num(x.get("impressions", "")) > 0]
+        m_items = [x for x in items if _is_measured(x)]
         avg_reads = int(sum(_num(x.get("reads", "")) for x in m_items) / len(m_items)) if m_items else 0
         max_reads = max((_num(x.get("reads", "")) for x in m_items), default=0)
         avg_comments = round(sum(_num(x.get("comments", "")) for x in m_items) / len(m_items), 1) if m_items else 0.0
@@ -436,12 +461,12 @@ def build_weekly_review_markdown(
 
     ranked = sorted(measured, key=lambda x: (_num(x.get("reads", "")) * 5 + _num(x.get("impressions", "")) + _num(x.get("comments", "")) * 200), reverse=True)
     top_lines = [
-        f"- `#{r.get('issue_number', '')}`｜{r.get('date', '')}｜`{r.get('strategy_bucket') or r.get('track')}`｜阅读 `{_num(r.get('reads', ''))}` / 展现 `{_num(r.get('impressions', ''))}` / 评论 `{_num(r.get('comments', ''))}`｜**{r.get('title', '')}**"
+        f"- `#{r.get('issue_number', '')}`｜{(_bjt_stamp((r.get('published_at') or '').strip())[:10] or r.get('date', ''))}｜`{r.get('strategy_bucket') or r.get('track')}`｜阅读 `{_num(r.get('reads', ''))}` / 展现 `{_num(r.get('impressions', ''))}` / 评论 `{_num(r.get('comments', ''))}`｜**{r.get('title', '')}**"
         for r in ranked[:5]
     ] or ["- （本周尚无已回填成绩数据）"]
 
     bottom_lines = [
-        f"- `#{r.get('issue_number', '')}`｜{r.get('date', '')}｜`{r.get('strategy_bucket') or r.get('track')}`｜阅读 `{_num(r.get('reads', ''))}` / 展现 `{_num(r.get('impressions', ''))}` / 评论 `{_num(r.get('comments', ''))}`｜**{r.get('title', '')}**"
+        f"- `#{r.get('issue_number', '')}`｜{(_bjt_stamp((r.get('published_at') or '').strip())[:10] or r.get('date', ''))}｜`{r.get('strategy_bucket') or r.get('track')}`｜阅读 `{_num(r.get('reads', ''))}` / 展现 `{_num(r.get('impressions', ''))}` / 评论 `{_num(r.get('comments', ''))}`｜**{r.get('title', '')}**"
         for r in list(reversed(ranked[-5:]))
     ] if len(ranked) > 1 else ["- （样本不足）"]
 
@@ -465,7 +490,7 @@ def build_weekly_review_markdown(
 
     return (
         f"# 周度深度复盘报告（{start_dt.isoformat()} 至 {end_dt.isoformat()}）\n\n"
-        f"- **总产出**：`{len(rows)}` 篇｜**Muse 已回填成绩**：`{len(measured)}` 篇｜**命中爆款**：`{len(virals)}` 篇｜**留痕决策记录**：`{len(log_entries)}` 条\n\n"
+        f"- **总产出**：`{len(rows)}` 篇｜**实测已回填**：`{len(measured)}` 篇（其中实测 0 读 `{len(zero_reads_measured)}` 篇）｜**缺数未回填**：`{len(unmeasured)}` 篇｜**命中爆款**：`{len(virals)}` 篇｜**留痕决策记录**：`{len(log_entries)}` 条\n\n"
         f"## 一、四类策略池实测表现对比（新鲜热点 vs 余温热点 vs 常青痛点 vs 昔日大牛股）\n\n"
         f"| 策略池 | 总篇数 | 有数据篇数 | 均阅读 | 最高阅读 | 爆款数 |\n"
         f"|---|---:|---:|---:|---:|---:|\n"

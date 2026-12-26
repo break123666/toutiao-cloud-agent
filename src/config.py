@@ -15,6 +15,11 @@ LEDGER_PATH = DATA_DIR / "ledger.json"
 PLAYBOOK_PATH = DATA_DIR / "viral_playbook.md"
 SPRINT_STATUS_PATH = DATA_DIR / "sprint_status.json"
 FINANCE_BANK_PATH = DATA_DIR / "finance_topic_bank.json"
+RESEARCH_DIR = DATA_DIR / "research"
+RESEARCH_ACCOUNTS_PATH = RESEARCH_DIR / "accounts.json"
+RESEARCH_CASES_PATH = RESEARCH_DIR / "cases.json"
+RESEARCH_DIRECTIONS_PATH = RESEARCH_DIR / "directions.json"
+RESEARCH_EVENTS_PATH = RESEARCH_DIR / "events.json"
 
 DEFAULT_MODELSCOPE_MODELS = (
     "deepseek-ai/DeepSeek-V4.1-Flash-1214:auto,"
