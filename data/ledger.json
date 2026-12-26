@@ -766,6 +766,22 @@
       "emailed": false,
       "strategy_bucket": "evergreen_pain",
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/49"
+    },
+    {
+      "created_at": "2026-12-26T12:25:32+08:00",
+      "slot_id": "2026-12-26:flash:12",
+      "author": "local/doubao-2.1-pro",
+      "mode": "flash",
+      "track": "hot",
+      "topic": "寒潮蓝色预警降温6到12度，空调制热与2000W小太阳油汀一晚取暖电费账",
+      "title": "一晚差6块钱，空调制热竟比油汀省电",
+      "source_urls": [
+        "https://www.cls.cn/telegraph?date=2026-12-25&end_time=07%3A00&start_time=00%3A00"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/flash/1225-一晚差6块钱-空调制热竟比油汀省电.md",
+      "emailed": false,
+      "strategy_bucket": "fresh_hot",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/50"
     }
   ]
 }
