@@ -7,12 +7,12 @@
   "winner_issue": "",
   "rising_title": "",
   "rising_issue": "",
-  "strategy_bucket": "fresh_hot",
-  "strategy_name": "A·新鲜热点（0-3小时抢第一棒）",
-  "strategy_guidance": "抢过去 0-3 小时刚爆的新政、突发民生或财经异动，第一时间用生活画面与具体算账翻译，绝不晚发捡剩饭。",
+  "strategy_bucket": "lingering_hot",
+  "strategy_name": "B·余温热点换切角（3-15天未散大事件）",
+  "strategy_guidance": "挑选最近 3-15 天全网仍在吵、情绪没散的大热点，避开已经被写烂的正面通稿，专切一个被忽略的细分群体或隐藏账本。",
   "hourly_snapshot": {
     "checked_hour_bjt": 15,
-    "total_rows": 19,
+    "total_rows": 21,
     "published_count": 13,
     "measured_count": 13,
     "max_reads": 185,
@@ -22,7 +22,7 @@
     "coverage": "complete"
   },
   "reason": "手动冲刺，完整回填 13/13，不据此判断当日表现。",
-  "updated_at": "2026-12-26T15:38:53+08:00",
+  "updated_at": "2026-12-26T15:39:43+08:00",
   "manual_override": true,
   "trigger_source": "manual"
 }
