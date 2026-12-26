@@ -8,6 +8,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 ARCHIVE_DIR = DATA_DIR / "archive"
 METRICS_DIR = DATA_DIR / "metrics"
+ITERATION_LOG_DIR = DATA_DIR / "iteration_log"
 PROMPTS_DIR = ROOT_DIR / "prompts"
 POSTS_DIR = ROOT_DIR / "posts"
 LEDGER_PATH = DATA_DIR / "ledger.json"
@@ -120,6 +121,18 @@ def load_config() -> AppConfig:
 
     gh_token = os.getenv("GITHUB_TOKEN", "").strip()
     gh_repo = os.getenv("GITHUB_REPOSITORY", "break123666/toutiao-cloud-agent").strip()
+
+    # 5. Built-in Zero-Config Free Fallback: GitHub Models (reuses GITHUB_TOKEN with models:read)
+    if gh_token:
+        for gh_model in ("deepseek/DeepSeek-V3-0324", "openai/gpt-4o-mini"):
+            providers.append(
+                LLMProvider(
+                    name="github-models",
+                    base_url="https://models.github.ai/inference",
+                    api_key=gh_token,
+                    model=gh_model,
+                )
+            )
 
     return AppConfig(
         providers=providers,
