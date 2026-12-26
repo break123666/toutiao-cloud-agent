@@ -23,6 +23,7 @@ from .dedup import (
 )
 from .github_publisher import create_github_issue, format_post_markdown, infer_model_label, sanitize_flash_body
 from .main import infer_flash_track, infer_long_track, slugify
+from .quality_gate import check_draft_quality
 
 BJT = timezone(timedelta(hours=8))
 
@@ -115,6 +116,11 @@ def publish_local(
     body_md = body_file.read_text(encoding="utf-8").strip()
     if mode == "flash":
         body_md = sanitize_flash_body(body_md)
+    gate_issues = check_draft_quality(mode=mode, track=resolved_track, title=title, body=body_md)
+    if gate_issues and not dry_run:
+        raise RuntimeError(
+            "Pre-publish quality gate blocked watery/non-compliant draft: " + "; ".join(gate_issues)
+        )
     if mode == "long":
         track_label = "AI科技" if resolved_track == "ai" else ("股市复盘" if resolved_track == "stock" else "财经民生")
         badge = f"头条长文 · {track_label}（{source_display} · {model_label}）"

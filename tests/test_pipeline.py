@@ -29,6 +29,7 @@ from src.dedup import (
     sync_metrics_row,
 )
 from src.github_publisher import format_post_markdown, infer_model_label, sanitize_flash_body
+from src.quality_gate import check_draft_quality
 from src.llm_client import extract_json_object, generate_structured_json
 from src.main import infer_flash_track, infer_long_track, load_viral_playbook
 from src.news_fetcher import (
@@ -394,6 +395,34 @@ class TestToutiaoCloudAgent(unittest.TestCase):
             self.assertEqual(infer_model_label("local/doubao-2.1-pro"), "模型:豆包")
             self.assertEqual(infer_model_label("cloud/modelscope:deepseek-ai/DeepSeek-V4.1-Flash"), "模型:DeepSeek")
             self.assertEqual(infer_model_label("local-antigravity"), "模型:Antigravity")
+
+    def test_pre_publish_quality_gate(self) -> None:
+        # Bad watery / AI-slop / stock-advice draft must be caught
+        bad_issues = check_draft_quality(
+            mode="flash",
+            track="stock",
+            title="震惊！快来看这个重磅来袭",
+            body="【AI快讯】综上所述，值得注意的是，赋能行业重塑格局，建议买入抓紧上车。",
+        )
+        self.assertGreaterEqual(len(bad_issues), 4)
+
+        # Good concrete human-sounding flash post must pass with 0 issues
+        good_flash = (
+            "寒潮蓝色预警挂着，中东部这波降温6到12度，晚上进屋跟钻冰窖似的。好多人舍不得开空调制热，"
+            "扭头把2000W小太阳搬出来烤，一心想省电费，结果月底账单更扎心。\n\n"
+            "先摊开算。1.5匹变频空调走热泵原理，一晚10小时耗电6到9度，按0.55元算也就3.3到5块。\n\n"
+            "2000W小太阳是电阻发热，连开10小时吃15到20度电，一晚8.25到11块，一个月差出150多块。\n\n"
+            "今晚你选空调还是小太阳？\n\n#寒潮蓝色预警 #取暖电费 #冬季取暖"
+        )
+        self.assertEqual(
+            check_draft_quality(
+                mode="flash",
+                track="hot",
+                title="一晚差6块钱，空调制热竟比油汀省电",
+                body=good_flash,
+            ),
+            [],
+        )
 
     def test_build_daily_digest_markdown(self) -> None:
         ledger = {

@@ -25,6 +25,7 @@ from .dedup import (
 from .github_publisher import create_github_issue, format_post_markdown, infer_model_label, sanitize_flash_body
 from .llm_client import generate_structured_json
 from .news_fetcher import NewsItem, enrich_top_candidates, fetch_news
+from .quality_gate import check_draft_quality
 
 BJT = timezone(timedelta(hours=8))
 
@@ -235,13 +236,49 @@ def run(
         max_tokens=16384 if mode == "long" else 4096,
     )
 
-    topic = str(result.get("selected_topic_title") or "").strip()
-    source_urls = [str(u).strip() for u in (result.get("source_urls") or []) if str(u).strip()]
+    def _extract_fields(res: dict) -> tuple[str, list[str], str, str, list[str]]:
+        tpc = str(res.get("selected_topic_title") or "").strip()
+        urls = [str(u).strip() for u in (res.get("source_urls") or []) if str(u).strip()]
+        if mode == "long":
+            ttl = str(res.get("main_title") or tpc or "今日热点深度观察").strip()
+            alts = [str(t).strip() for t in (res.get("alt_titles") or []) if str(t).strip()]
+            bdy = str(res.get("body_markdown") or "").strip()
+        else:
+            ttl = str(res.get("headline") or tpc or "今日热点微头条").strip()
+            alts = []
+            bdy = sanitize_flash_body(str(res.get("body_text") or ""))
+        return tpc, urls, ttl, bdy, alts
+
+    topic, source_urls, title, body_md, alt_titles = _extract_fields(result)
+    if not body_md:
+        raise RuntimeError(f"LLM returned empty body: {result}")
+
+    # Pre-publish quality gate: catch AI slop / watery drafts and rewrite once before publishing
+    gate_issues = check_draft_quality(mode=mode, track=track, title=title, body=body_md)
+    if gate_issues:
+        print(f"[quality_gate] initial draft flagged ({len(gate_issues)} issues): {'; '.join(gate_issues)}. Rewriting once...")
+        fix_prompt = (
+            f"{user_prompt}\n\n"
+            f"【⚠️ 重要：你刚才的初稿未通过发前质检门禁，请彻底返工重写】\n"
+            f"不合格问题清单：\n"
+            + "\n".join(f"- {iss}" for iss in gate_issues)
+            + "\n请砍掉所有水分和 AI 腔，用更像真人聊天、有趣好玩、有真实账本与获得感的写法重新输出严格 JSON。"
+        )
+        result, provider_label = generate_structured_json(
+            cfg.providers,
+            system_prompt=system_prompt,
+            user_prompt=fix_prompt,
+            temperature=0.68,
+            max_tokens=16384 if mode == "long" else 4096,
+        )
+        topic, source_urls, title, body_md, alt_titles = _extract_fields(result)
+        gate_issues = check_draft_quality(mode=mode, track=track, title=title, body=body_md)
+        if gate_issues:
+            print(f"[quality_gate] REJECTED after rewrite ({'; '.join(gate_issues)}). Skipping publish to protect account quality.")
+            return None
+        print("[quality_gate] rewrite passed all checks!")
 
     if mode == "long":
-        title = str(result.get("main_title") or topic or "今日热点深度观察").strip()
-        alt_titles = [str(t).strip() for t in (result.get("alt_titles") or []) if str(t).strip()]
-        body_md = str(result.get("body_markdown") or "").strip()
         track_label = "AI科技" if track == "ai" else ("股市复盘" if track == "stock" else "财经民生")
         model_label = infer_model_label(provider_label)
         badge = f"头条长文 · {track_label}（云端 · {model_label}）"
@@ -249,9 +286,6 @@ def run(
         labels = ["头条长文", track_label, "云端自动兜底", model_label]
         subdir = post_day_dir(POSTS_DIR, date_str) / "articles"
     else:
-        title = str(result.get("headline") or topic or "今日热点微头条").strip()
-        alt_titles = []
-        body_md = sanitize_flash_body(str(result.get("body_text") or ""))
         model_label = infer_model_label(provider_label)
         if track == "ai":
             badge = f"科技微头条（云端 · {model_label}）"
@@ -266,9 +300,6 @@ def run(
             issue_title = f"[热点微头条] {title}"
             labels = ["热点微头条", "财经民生", "云端自动兜底", model_label]
         subdir = post_day_dir(POSTS_DIR, date_str) / "flash"
-
-    if not body_md:
-        raise RuntimeError(f"LLM returned empty body: {result}")
 
     post_markdown = format_post_markdown(
         badge=badge,
