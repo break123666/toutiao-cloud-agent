@@ -7,12 +7,12 @@
   "winner_issue": "",
   "rising_title": "",
   "rising_issue": "",
-  "strategy_bucket": "fallen_bluechip",
-  "strategy_name": "D·昔日大牛股跌落神坛（强反差复盘）",
-  "strategy_guidance": "专攻人人听过的昔日超级白马股/行业茅：峰值市值 vs 现值、巅峰股价 vs 现价、财报变脸与商业护城河崩塌的硬核复盘（严禁荐股/预测点位/买卖建议）。",
+  "strategy_bucket": "fresh_hot",
+  "strategy_name": "A·新鲜热点（0-3小时抢第一棒）",
+  "strategy_guidance": "抢过去 0-3 小时刚爆的新政、突发民生或财经异动，第一时间用生活画面与具体算账翻译，绝不晚发捡剩饭。",
   "hourly_snapshot": {
     "checked_hour_bjt": 15,
-    "total_rows": 18,
+    "total_rows": 19,
     "published_count": 13,
     "measured_count": 13,
     "max_reads": 185,
@@ -22,7 +22,7 @@
     "coverage": "complete"
   },
   "reason": "手动冲刺，完整回填 13/13，不据此判断当日表现。",
-  "updated_at": "2026-12-26T15:05:19+08:00",
+  "updated_at": "2026-12-26T15:38:53+08:00",
   "manual_override": true,
   "trigger_source": "manual"
 }
