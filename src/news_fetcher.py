@@ -222,6 +222,8 @@ class NewsItem:
     related_headlines: list[str] = field(default_factory=list)
     heat_score: int = 0
     heat_label: str = ""
+    board_rank: int = 0
+    board_size: int = 0
 
 
 def _http_get_text(url: str, timeout: int = 12) -> str:
@@ -449,7 +451,7 @@ def _matches_ai(text: str) -> bool:
     return any(k in low for k in AI_KEYWORDS)
 
 
-def parse_toutiao_hot(payload: dict, limit: int = 15, ai_only: bool = False) -> list[NewsItem]:
+def parse_toutiao_hot(payload: dict, limit: int = 30, ai_only: bool = False) -> list[NewsItem]:
     rows = payload.get("data") or []
     items: list[NewsItem] = []
     for row in rows:
@@ -479,14 +481,18 @@ def parse_toutiao_hot(payload: dict, limit: int = 15, ai_only: bool = False) -> 
                 summary=summary,
                 heat_score=hot_num,
                 heat_label=hot_lbl,
+                board_rank=len(items) + 1,
             )
         )
         if len(items) >= limit:
             break
+    n = len(items)
+    for it in items:
+        it.board_size = n
     return items
 
 
-def fetch_toutiao_hot(limit: int = 15, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
+def fetch_toutiao_hot(limit: int = 30, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
     try:
         raw = _http_get_text("https://www.toutiao.com/hot-event/hot-board/?origin=toutiao_pc", timeout=timeout)
         return parse_toutiao_hot(json.loads(raw), limit=limit, ai_only=ai_only)
@@ -495,7 +501,7 @@ def fetch_toutiao_hot(limit: int = 15, ai_only: bool = False, timeout: int = 8) 
         return []
 
 
-def parse_baidu_hot(payload: dict, limit: int = 12, ai_only: bool = False) -> list[NewsItem]:
+def parse_baidu_hot(payload: dict, limit: int = 25, ai_only: bool = False) -> list[NewsItem]:
     cards = (payload.get("data") or {}).get("cards") or []
     if not cards or not isinstance(cards[0], dict):
         return []
@@ -524,14 +530,18 @@ def parse_baidu_hot(payload: dict, limit: int = 12, ai_only: bool = False) -> li
                 summary=desc or "百度实时热搜上榜话题",
                 heat_score=hot_num,
                 heat_label=hot_lbl,
+                board_rank=len(items) + 1,
             )
         )
         if len(items) >= limit:
             break
+    n = len(items)
+    for it in items:
+        it.board_size = n
     return items
 
 
-def fetch_baidu_hot(limit: int = 12, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
+def fetch_baidu_hot(limit: int = 25, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
     try:
         raw = _http_get_text("https://top.baidu.com/api/board?platform=wise&tab=realtime", timeout=timeout)
         return parse_baidu_hot(json.loads(raw), limit=limit, ai_only=ai_only)
@@ -540,7 +550,7 @@ def fetch_baidu_hot(limit: int = 12, ai_only: bool = False, timeout: int = 8) ->
         return []
 
 
-def parse_thepaper_hot(payload: dict, limit: int = 10, ai_only: bool = False) -> list[NewsItem]:
+def parse_thepaper_hot(payload: dict, limit: int = 20, ai_only: bool = False) -> list[NewsItem]:
     data = payload.get("data") or {}
     merged = list(data.get("financialInformationNews") or []) + list(data.get("hotNews") or [])
     items: list[NewsItem] = []
@@ -570,14 +580,18 @@ def parse_thepaper_hot(payload: dict, limit: int = 10, ai_only: bool = False) ->
                 summary=summary,
                 heat_score=inter_num,
                 heat_label=inter_lbl,
+                board_rank=len(items) + 1,
             )
         )
         if len(items) >= limit:
             break
+    n = len(items)
+    for it in items:
+        it.board_size = n
     return items
 
 
-def fetch_thepaper_hot(limit: int = 10, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
+def fetch_thepaper_hot(limit: int = 20, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
     try:
         raw = _http_get_text("https://cache.thepaper.cn/contentapi/wwwIndex/rightSidebar", timeout=timeout)
         return parse_thepaper_hot(json.loads(raw), limit=limit, ai_only=ai_only)
@@ -660,7 +674,7 @@ def _interleave_buckets(buckets: list[list[NewsItem]]) -> list[NewsItem]:
     return merged
 
 
-def fetch_news(track: str, tavily_api_key: str = "", mode: str = "") -> list[NewsItem]:
+def fetch_news(track: str, tavily_api_key: str = "", mode: str = "", apply_prior_bias: bool = True) -> list[NewsItem]:
     ai_only = track == "ai"
     is_stock = track == "stock"
     feeds = AI_FEEDS if ai_only else (STOCK_FEEDS if is_stock else HOT_FEEDS)
@@ -671,9 +685,9 @@ def fetch_news(track: str, tavily_api_key: str = "", mode: str = "") -> list[New
         buckets.append(bank_items)
 
     with ThreadPoolExecutor(max_workers=12) as pool:
-        f_toutiao = pool.submit(fetch_toutiao_hot, 12 if not ai_only else 6, ai_only)
-        f_baidu = pool.submit(fetch_baidu_hot, 10 if not ai_only else 5, ai_only)
-        f_thepaper = pool.submit(fetch_thepaper_hot, 10 if not ai_only else 5, ai_only)
+        f_toutiao = pool.submit(fetch_toutiao_hot, 30 if not ai_only else 6, ai_only)
+        f_baidu = pool.submit(fetch_baidu_hot, 25 if not ai_only else 5, ai_only)
+        f_thepaper = pool.submit(fetch_thepaper_hot, 20 if not ai_only else 5, ai_only)
         f_sina = pool.submit(fetch_sina_finance_roll, 12 if is_stock else (10 if not ai_only else 8), ai_only)
         f_sina_all = pool.submit(fetch_sina_roll, 2509, "新浪实时滚屏", 10, ai_only) if not ai_only and not is_stock else None
         f_sina_tech = pool.submit(fetch_sina_roll, 2515, "新浪科技消费", 8, ai_only) if not ai_only and not is_stock else None
@@ -727,4 +741,4 @@ def fetch_news(track: str, tavily_api_key: str = "", mode: str = "") -> list[New
             buckets.append(tv_batch)
 
     deduped = dedup_fetched_items(_interleave_buckets(buckets))
-    return prioritize_and_filter_items(deduped, track=track)
+    return prioritize_and_filter_items(deduped, track=track) if apply_prior_bias else deduped

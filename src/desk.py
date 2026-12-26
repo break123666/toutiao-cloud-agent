@@ -20,8 +20,16 @@ SLOTS=[('0720','flash','家庭开支',0),('0900','long','企业反常行动',0),
        ('1020','flash','职场与照护',0),('1200','long','家庭开支',1),
        ('1420','flash','企业反常行动',1),('1700','long','职场与照护',2),
        ('1820','flash','生活新题',2),('2000','long','知名企业变化',2)]
-# 每日 8 档采用 75% Beta(6档大盘高热) + 25% Alpha(2档低拥挤蓝海黑马：1420微头条 + 1700长文)
-ALPHA_SLOTS={'1420','1700'}
+# 按日期轮换每日 2 个 Alpha 探索档位（1长1微），避免永远绑定同一时间段造成时段混淆
+FLASH_SLOT_IDS=('0720','1020','1420','1820')
+LONG_SLOT_IDS=('0900','1200','1700','2000')
+
+def alpha_slots_for_day(day_str):
+    try:
+        ordinal=datetime.fromisoformat(day_str[:10]).date().toordinal()
+    except ValueError:
+        ordinal=0
+    return {FLASH_SLOT_IDS[ordinal%len(FLASH_SLOT_IDS)], LONG_SLOT_IDS[ordinal%len(LONG_SLOT_IDS)]}
 def mins(t):
     return int(t[:2])*60+int(t[2:])
 def plan(now):
@@ -38,97 +46,166 @@ TRUSTED_DIRECT_HOSTS={
     'www.thepaper.cn','wallstreetcn.com','www.chinanews.com.cn','www.jiemian.com',
 }
 ENTERTAINMENT_NOISE=('明星','综艺','恋情','官宣结婚','剧宣','演唱会','红毯','粉丝','票房','NBA','电竞','演员','网红离婚','热播剧')
-PR_NOISE_WORDS=('论坛','峰会','开幕式','寻宝活动','发布五项成果','发布成果','好评中国','真迹','画展','文旅推介','表彰大会','颁奖典礼','研判2027全球政经','观阅山海','数瞰新发展')
-PAIN_WALLET_WORDS=(
-    '医保','社保','养老','退休','存款','利率','房贷','保单','保险','物业','车位','法拍','二手房','房价','房地产',
-    '裁员','降薪','欠薪','停工','复工','强制','收费','退费','违约','巨亏','亏损','腰斩','暴跌','闭店','关店','退市',
-    '涨价','油价','车船税','消费税','个税','生育','生娃','学费','看病','住院','女工','乱象','补贴','外卖','骑手','网约车',
+# 纯宣传/无实质行动的会议展览软广（硬过滤，除非标题包含明确价格/就业/停产/退费等具体变化）
+PURE_PR_MARKERS=('寻宝活动','发布五项成果','好评中国','真迹','画展','文旅推介','表彰大会','颁奖典礼','观阅山海','鉴见高端','数瞰新发展','开幕式','启动仪式','项目启动','奠基仪式')
+SUBSTANTIVE_OVERRIDE_ACTIONS=('降价','涨价','裁员','停工','复工','闭店','关店','停产','退费','退款','违约','被罚','罚款','强制','取消','上调','下调','亏损','巨亏','暴跌','欠薪','降薪')
+
+# V2.0 基础选题价值（满分 40，每项只计 1 次，拒绝词频叠加、拒绝年份刷分、拒绝正文长度加分）
+AFFECTED_GROUPS=('居民','家庭','车主','业主','房东','租客','员工','职工','女工','工人','骑手','司机','老人','老年','退休','家长','学生','消费者','储户','股民','商户','小店','加盟商','患者','参保人','纳税人','打工人')
+CONCRETE_ACTIONS=('宣布','通报','约谈','处罚','罚款','停工','复工','闭店','关店','停产','裁员','降薪','涨价','降价','取消','调整','推行','实施','补缴','违约','回购','退市','质押','起诉','回应','强制')
+DIRECT_IMPACT_SIGNALS=('工资','薪资','降薪','欠薪','旷工','社保','医保','养老金','退休','房贷','房租','租金','物业费','车位','保费','保单','存款','利息','理财','退费','退款','收费','手续费','消费税','车船税','个税','补贴','佣金','亏','赔','涨价','降价','裁员','闭店','看病','住院','学费','药费','乱象')
+CONFLICT_SIGNALS=('争议','质疑','拒绝','吐槽','维权','投诉','僵持','逾期','强制','被曝','回应','为何','该不该','值不值','还是','对立','倒挂','压榨','两难','变脸','反差','拉黑','警报')
+# 仅放无歧义完整品牌/主体名（剔除“大众/平安/苹果/长城/中行”等单双字歧义词，改用全称防误判！）
+UNAMBIGUOUS_ENTITIES=(
+    '万科','比亚迪','长城汽车','宁德时代','华为','腾讯','阿里巴巴','字节跳动','京东','美团','拼多多','小米','特斯拉','苹果公司','英伟达',
+    '贵州茅台','茅台','娃哈哈','永辉超市','胖东来','山姆','大润发','中国人寿','中国平安','平安人寿','农业银行','工商银行','建设银行','中国银行',
+    '大众汽车','一汽大众','上汽大众','福特汽车','丰田','奥迪','奔驰','宝马','开元名都','中通快递','顺丰','片仔癀','海天味业','洋河股份','通威股份','广汽集团','碧桂园','苏宁易购','西贝','瑞幸','蜜雪冰城',
 )
-BIG_ENTITY_WORDS=(
-    '万科','比亚迪','长城','宁德时代','华为','腾讯','阿里','字节','京东','美团','拼多多','小米','特斯拉','苹果','英伟达',
-    '茅台','娃哈哈','永辉','胖东来','山姆','大润发','中国人寿','平安','农行','工行','建行','中行','大众','福特','丰田','奥迪','奔驰','宝马','开元名都','中通','顺丰',
-)
-GENERIC_CHUNKS=('2025','2026','2027','中国','全国','最新','回应','发布','市场','发展','广州','北京','上海','深圳')
+# 泛用时间/节假日/地名停用词，防止《春节假期景点》误匹配《春节假期银行停业》
+STOP_EVENT_WORDS=('春节假期','五一假期','国庆假期','假期','元旦','春节','2025','2026','2027','今年','明年','昨日','今日','最新','回应','发布','通知','公告','中国','全国','北京','上海','广州','深圳','市场','经济','行业','发展')
+
+def _extract_event_tokens(text):
+    clean=re.sub(r'[^\w\u4e00-\u9fff]+',' ',text or '')
+    for sw in STOP_EVENT_WORDS:
+        clean=clean.replace(sw,' ')
+    segs=[s for s in clean.split() if len(s)>=2]
+    # Collect 2-char and 3-char substantive tokens after stripping generic time/holiday words
+    tokens=set()
+    for seg in segs:
+        if len(seg)<=3:
+            tokens.add(seg)
+        else:
+            for i in range(0,len(seg)-1):
+                tokens.add(seg[i:i+2])
+    return tokens
 
 def _match_hot_board(title, hot_items):
-    clean=re.sub(r'[^\w\u4e00-\u9fff]+','',title or '')
-    if len(clean)<4:
+    """Require both substantive entity/subject overlap AND action/topic overlap after stripping holiday/date stopwords."""
+    cand_tokens=_extract_event_tokens(title)
+    if len(cand_tokens)<2:
         return None
     best=None
     for h in hot_items:
-        hc=re.sub(r'[^\w\u4e00-\u9fff]+','',h.title or '')
-        if len(hc)<4:
+        hot_tokens=_extract_event_tokens(h.title)
+        if len(hot_tokens)<2:
             continue
-        chunks={
-            hc[i:i+3] for i in range(0,len(hc)-2)
-            if not any(g in hc[i:i+3] for g in GENERIC_CHUNKS)
-        }
-        hits=sum(1 for c in chunks if c in clean)
-        if hits>=2:
-            if best is None or h.heat_score>best.heat_score:
+        overlap=cand_tokens & hot_tokens
+        # Need >=2 distinct non-stopword overlaps covering >=35% of the shorter title's substantive tokens
+        denom=max(1,min(len(cand_tokens),len(hot_tokens)))
+        ratio=len(overlap)/denom
+        if len(overlap)>=2 and ratio>=0.35:
+            if best is None or (h.board_rank and (not best.board_rank or h.board_rank<best.board_rank)):
                 best=h
     return best
 
+def _has_meaningful_number(text):
+    """Only reward reader-meaningful personal money/rate/change numbers; strictly ignore years/dates/IDs."""
+    # Strip years/dates like 2026年, 12月28日, 2026-12-26
+    cleaned=re.sub(r'20\d{2}\s*年(?:\d{1,2}\s*月(?:\d{1,2}\s*日)?)?','',text or '')
+    cleaned=re.sub(r'\d{1,2}\s*月\s*\d{1,2}\s*日','',cleaned)
+    cleaned=re.sub(r'20\d{2}[-/]\d{1,2}[-/]\d{1,2}','',cleaned)
+    # Match personal expense/income/percentage/change with unit
+    m=re.search(r'(?:同比|环比|涨|跌|降|增|亏|赚|补|罚|退|省|多掏|少拿|月入|年薪|利率|佣金|占比|空置率|毛利率|净利)[^，。；\n]{0,12}\d+(?:\.\d+)?(?:%|元|块|万|亿|倍|个月)|\d+(?:\.\d+)?(?:%|元|块|万元)(?:/|每|起|以内|左右)?', cleaned)
+    return m.group(0) if m else ''
+
+def _is_hard_pr_reject(title):
+    if any(p in title for p in PURE_PR_MARKERS):
+        if not any(act in title for act in SUBSTANTIVE_OVERRIDE_ACTIONS):
+            return True
+    return False
+
+def _rank_score(rank, board_size):
+    if not rank or not board_size:
+        return None
+    return round(1.0 - (rank - 1) / max(board_size - 1, 1), 3)
+
 def score_candidate(item, hot_items):
-    """Compute transparent 0-token quantitative Beta (high-heat) & Alpha (low-crowd high-pain) scores."""
+    """V2.0 objective 0-token evaluator (max 40 value_score + independent heat_level H2/H1/NA, no PR padding)."""
     title=item.title or ''
     body=item.full_text or item.summary or ''
-    haystack=f'{title} {body[:600]}'
+    lead=f'{title} {body[:400]}'
+
+    if _is_hard_pr_reject(title):
+        return {
+            'hard_reject': True,
+            'reject_reason': 'pure_pr_or_exhibition',
+            'value_score': 0,
+            'evidence': {},
+            'heat_level': 'NA',
+            'rank_score': None,
+            'heat_desc': '已硬过滤(纯宣传/展览通稿)',
+            'hot_hit': False,
+        }
+
+    evidence={}
+    score=0
+
+    g=next((w for w in AFFECTED_GROUPS if w in lead), '')
+    if g:
+        score+=6; evidence['affected_group']=g
+
+    a=next((w for w in CONCRETE_ACTIONS if w in title or w in body[:220]), '')
+    if a:
+        score+=6; evidence['concrete_action']=a
+
+    d=next((w for w in DIRECT_IMPACT_SIGNALS if w in lead), '')
+    if d:
+        score+=10; evidence['direct_impact']=d
+
+    c=next((w for w in CONFLICT_SIGNALS if w in lead), '')
+    if c:
+        score+=6; evidence['decision_conflict']=c
+
+    mn=_has_meaningful_number(lead)
+    if mn:
+        score+=4; evidence['meaningful_number']=mn[:24]
+
+    # Known entity only counts when directly in title or opening sentence, using unambiguous names
+    ent=next((e for e in UNAMBIGUOUS_ENTITIES if e in title or e in body[:120]), '')
+    if ent:
+        score+=3; evidence['known_entity']=ent
+
+    if item.url.startswith('https://') and urlsplit(item.url).hostname in TRUSTED_DIRECT_HOSTS:
+        score+=5; evidence['source_support']=urlsplit(item.url).hostname
+
+    # Independent demand/heat evidence (strictly separate missing 'NA' from observed low 'H0')
     matched_hot=_match_hot_board(title, hot_items)
-
-    # 1. Real platform heat / interaction score (0-35)
-    heat_pts=0
     heat_parts=[]
+    rank_sc=None
+    heat_level='NA'
+
     if matched_hot is not None:
-        hv=matched_hot.heat_score
-        if hv>=5_000_000:
-            heat_pts=35
-        elif hv>=1_000_000:
-            heat_pts=26
-        else:
-            heat_pts=18
-        heat_parts.append(matched_hot.heat_label or f'{matched_hot.source}上榜')
+        r_sc=_rank_score(matched_hot.board_rank, matched_hot.board_size)
+        rank_sc=r_sc
+        heat_level='H2' if (r_sc is not None and r_sc>=0.70) else 'H1'
+        heat_parts.append(f"{matched_hot.heat_label or matched_hot.source}(榜#{matched_hot.board_rank}/{matched_hot.board_size},相对分{r_sc})")
+
     if item.heat_score>0:
-        if item.source=='澎湃实时热榜':
-            inter_pts=24 if item.heat_score>=500 else (15 if item.heat_score>=100 else (8 if item.heat_score>=20 else 3))
-            heat_pts=max(heat_pts, inter_pts)
-        else:
-            heat_pts=max(heat_pts, 20 if item.heat_score>=1_000_000 else 10)
+        r_item=_rank_score(item.board_rank, item.board_size)
+        if rank_sc is None and r_item is not None:
+            rank_sc=r_item
+        if heat_level=='NA':
+            heat_level='H2' if (item.source=='澎湃实时热榜' and item.heat_score>=200 and (r_item or 0)>=0.5) else 'H1'
+        elif matched_hot is not None and item.source=='澎湃实时热榜' and item.heat_score>=100:
+            heat_level='H2'
         if item.heat_label:
-            heat_parts.append(item.heat_label)
+            heat_parts.append(f"{item.heat_label}(榜#{item.board_rank}/{item.board_size})")
 
-    # 2. 30-50yo wallet/life pain points (0-25)
-    pain_hits=sum(1 for w in PAIN_WALLET_WORDS if w in haystack)
-    pain_pts=min(25, pain_hits*7)
-
-    # 3. Named big entity familiarity (0-15)
-    entity_pts=15 if any(e in haystack for e in BIG_ENTITY_WORDS) else 0
-
-    # 4. Verifiable hard numbers density (0-15)
-    nums=re.findall(r'\d+(?:\.\d+)?(?:%|万|亿|元|家|人|个月|年|倍)', haystack)
-    num_pts=min(15, len(nums)*3)
-
-    # 5. Substantive full-text depth (0-10)
-    depth_pts=10 if len(body)>=1000 else (6 if len(body)>=600 else 2)
-
-    # 6. Heavy penalty for PR / conference / exhibition fluff (-35)
-    pr_penalty=-35 if any(p in title for p in PR_NOISE_WORDS) else 0
-
-    beta_score=max(0, min(100, heat_pts + pain_pts + entity_pts + num_pts + depth_pts + pr_penalty))
-
-    # Alpha score rewards uncrowded (not yet top hot-board) stories with strong concrete pain + numbers + depth
-    low_crowd_bonus=24 if matched_hot is None else 4
-    alpha_raw=low_crowd_bonus + pain_pts + num_pts + depth_pts + (10 if entity_pts else 0) + pr_penalty
-    # Require concrete pain or numbers to prevent boring neutral fillers from getting high alpha
-    if pain_pts==0 and num_pts<6:
-        alpha_raw-=20
-    alpha_score=max(0, min(100, alpha_raw))
-
-    heat_desc=' / '.join(heat_parts) if heat_parts else '无公开热度字段(Alpha潜伏观察)'
-    return beta_score, alpha_score, heat_desc, matched_hot is not None
+    heat_desc=' / '.join(heat_parts) if heat_parts else 'NA(无公开热度字段，不等同低热度)'
+    return {
+        'hard_reject': False,
+        'reject_reason': '',
+        'value_score': score,
+        'evidence': evidence,
+        'heat_level': heat_level,
+        'rank_score': rank_sc,
+        'heat_desc': heat_desc,
+        'hot_hit': matched_hot is not None,
+    }
 
 def sources(ledger):
-    pool=filter_fresh_news(fetch_news('hot',mode='long'),ledger)
+    # Disable prior keyword bias inside news_fetcher so all direct articles enter V2.0 scoring fairly
+    pool=filter_fresh_news(fetch_news('hot',mode='long',apply_prior_bias=False),ledger)
     hot_items=[
         i for i in pool
         if i.source in ('今日头条热榜','百度实时热搜')
@@ -144,63 +221,68 @@ def sources(ledger):
         i.full_text=i.full_text or fetch_article_full_text(i.url,timeout=6,max_chars=1700)
         return i
     with ThreadPoolExecutor(8) as ex:
-        fetched=[i for i in ex.map(read,direct[:36]) if len(i.full_text or i.summary or '')>=175]
-        scored=[]
+        fetched=[i for i in ex.map(read,direct[:36]) if len(i.full_text or i.summary or '')>=230]
+
+        beta_pool=[]
+        alpha_pool=[]
+        watch_pool=[]
         for it in fetched:
-            b_sc, a_sc, h_desc, hot_hit = score_candidate(it, hot_items)
-            scored.append((it, b_sc, a_sc, h_desc, hot_hit))
+            ev=score_candidate(it, hot_items)
+            if ev['hard_reject']:
+                continue
+            v_sc=ev['value_score']
+            hl=ev['heat_level']
+            ev_map=ev['evidence']
+            # Independent pooling (NO Beta-first-Alpha-leftovers! NO 0-score padding!)
+            if v_sc>=20 and hl in ('H3','H2','H1'):
+                beta_pool.append((it, ev, 'beta'))
+            elif v_sc>=26 and hl in ('H0','NA') and 'direct_impact' in ev_map and 'concrete_action' in ev_map:
+                alpha_pool.append((it, ev, 'alpha'))
+            elif v_sc>=20:
+                watch_pool.append((it, ev, 'watch'))
 
-        # Build balanced Beta (top 9 high-heat/high-weight) + Alpha (top 5 low-crowd high-pain) portfolio
+        heat_order={'H3':3,'H2':2,'H1':1,'H0':0,'NA':0}
+        beta_pool.sort(key=lambda r:(heat_order.get(r[1]['heat_level'],0), r[1]['rank_score'] or 0.0, r[1]['value_score']), reverse=True)
+        alpha_pool.sort(key=lambda r:(r[1]['value_score'], 'meaningful_number' in r[1]['evidence']), reverse=True)
+        watch_pool.sort(key=lambda r:r[1]['value_score'], reverse=True)
+
         picked=[]
-        seen_urls=set()
         host_cnt={}
-
-        def _take(ranked_rows, pool_tag, limit_n):
+        def _take(rows, limit_n):
             added=0
-            for row in ranked_rows:
-                it=row[0]
-                if it.url in seen_urls:
-                    continue
-                h=urlsplit(it.url).hostname or ''
+            for row in rows:
+                h=urlsplit(row[0].url).hostname or ''
                 if host_cnt.get(h,0)>=5:
                     continue
                 host_cnt[h]=host_cnt.get(h,0)+1
-                seen_urls.add(it.url)
-                picked.append((row, pool_tag))
+                picked.append(row)
                 added+=1
                 if added>=limit_n:
                     break
 
-        beta_ranked=sorted(scored, key=lambda r:(r[1], len(r[0].full_text or r[0].summary)), reverse=True)
-        _take(beta_ranked, 'beta', 9)
+        _take(beta_pool, 8)
+        _take(alpha_pool, 6)
+        if len(picked)<10:
+            _take(watch_pool, 10 - len(picked))
 
-        alpha_ranked=sorted(scored, key=lambda r:(r[2], len(r[0].full_text or r[0].summary)), reverse=True)
-        _take(alpha_ranked, 'alpha', 5)
-
-        if len(picked)<14:
-            for row in beta_ranked:
-                if row[0].url not in seen_urls:
-                    seen_urls.add(row[0].url)
-                    picked.append((row, 'beta'))
-                    if len(picked)>=14:
-                        break
-
-        items=[p[0][0] for p in picked]
-        parallels=list(ex.map(lambda i:fetch_cross_source_coverage(i.title,limit=2),items[:5])) + [[] for i in items[5:]]
+        # Equal cross-source coverage for BOTH Beta and Alpha candidates (never starve Alpha!)
+        items=[p[0] for p in picked]
+        parallels=list(ex.map(lambda i:fetch_cross_source_coverage(i.title,limit=2), items))
 
     out={}
-    for k,(row, pool_tag) in enumerate(picked):
-        it, b_sc, a_sc, h_desc, hot_hit = row
-        src_label=f"热榜直连·{it.source}" if hot_hit else it.source
+    for k,(it, ev, pool_tag) in enumerate(picked):
+        src_label=f"热榜直连·{it.source}" if ev['hot_hit'] else it.source
         out[str(k)]=dict(
             title=it.title,
             source=src_label,
             url=it.url,
             date=it.published,
             pool=pool_tag,
-            beta_score=b_sc,
-            alpha_score=a_sc,
-            heat=h_desc,
+            value_score=ev['value_score'],
+            heat_level=ev['heat_level'],
+            rank_score=ev['rank_score'],
+            heat=ev['heat_desc'],
+            value_evidence=ev['evidence'],
             text=(it.full_text or it.summary)[:1600],
             related=parallels[k],
         )

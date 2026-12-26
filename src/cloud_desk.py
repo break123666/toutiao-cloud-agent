@@ -26,7 +26,7 @@ def allowed(now,t,ledger):
 
 def safe_input(items):
     return {
-        k:{a:v for a,v in obj.items() if a in ('text','title','date','source','related','pool','beta_score','alpha_score','heat')}
+        k:{a:v for a,v in obj.items() if a in ('text','title','date','source','related','pool','value_score','heat_level','rank_score','heat','value_evidence')}
         for k,obj in items.items()
     }
 
@@ -63,16 +63,28 @@ def produce(now,t,ledger,trial=False):
     print('Source candidates:',len(items),flush=True)
     if not items:return None,'no evidence'
     avoid=[e.get('title','') for e in recent_entries(ledger,days=7)]
-    today_dirs=[e.get('direction','') for e in ledger.get('entries',[]) if str(e.get('created_at','')).startswith(day) and e.get('direction')]
-    slot_pool='Alpha蓝海黑马试水（优先挑 pool=alpha 且 alpha_score 高、竞争小但切身冲突强的真痛点题）' if t in desk.ALPHA_SLOTS else 'Beta大盘高热主力（优先挑 pool=beta 且 beta_score 高、有真实热度/大实体/强钱包冲突的硬题）'
+    today_dirs=[e.get('actual_direction') or e.get('direction','') for e in ledger.get('entries',[]) if str(e.get('created_at','')).startswith(day) and (e.get('actual_direction') or e.get('direction'))]
+    planned_pool='alpha' if t in desk.alpha_slots_for_day(day) else 'beta'
+    if planned_pool=='alpha':
+        alpha_only={k:v for k,v in items.items() if v.get('pool')=='alpha'}
+        pool_items=alpha_only or {k:v for k,v in items.items() if v.get('pool')=='watch'}
+        if not pool_items:return None,'no alpha candidates'
+    else:
+        beta_only={k:v for k,v in items.items() if v.get('pool')=='beta'}
+        pool_items=beta_only or items
+    slot_pool=(
+        'Alpha探索仓位（仅从本轮隔离后的高价值探索候选中挑选；无合格题允许 skip 空仓）'
+        if planned_pool=='alpha'
+        else 'Beta主力仓位（优先挑 pool=beta 且已验证需求等级 heat_level 为 H2/H1、value_score>=20 的高确定性题；若本轮无 beta 则从高分探索题择优或 skip）'
+    )
     brief=dict(北京时间=now.isoformat(timespec='minutes'),
          本次仓位=slot_pool,
-         优先方向倾向=f'{direction}（软倾向非硬锁：若其他方向出现明显更高分突发爆点且今日未扎堆，可跨方向抢先写）',
+         优先方向倾向=f'{direction}（软倾向非硬锁：若其他方向出现更高分硬事件且今日未扎堆，可跨方向抢先写，并在 actual_direction 如实写明实际方向）',
          今日已写方向=today_dirs,
          体裁='长文1200–1500字，正文不含空白至少1100字' if mode=='long' else '微头条260–420字，第一段少于100字',
          标题要求='主标题和备选均16–22字，不超过28个字符',近稿勿重复=avoid[-24:],
          同龄观察_小时编号体裁实发标题展现阅读点击率角度=desk.recent_stats(day)[-12:],
-         编辑复测建议=desk.review_notes(day),资料=safe_input(items))
+         编辑复测建议=desk.review_notes(day),资料=safe_input(pool_items))
     system=(ROOT_DIR/'prompts/cloud_writer.md').read_text()
     model=DEEP
     try:
@@ -84,19 +96,24 @@ def produce(now,t,ledger,trial=False):
         model=DEEP_ALT
         raw=call(model,system,brief,16384 if mode=='long' else 8192)
     print('Writer:',model,flush=True)
-    draft,reason=check(raw,items,t,avoid)
+    draft,reason=check(raw,pool_items,t,avoid)
     if not draft:return None,reason
-    source=safe_input(items)[str(raw['id'])]
+    source=safe_input(pool_items)[str(raw['id'])]
     review_in=dict(方向=direction,体裁=mode,原文={k:source[k] for k in ('title','text','source','date')},
                    待审稿=dict(标题=draft['title'],正文=draft['body']))
     verdict=call(GOOGLE,RUBRIC,review_in,3000)
     failed=[k for k in FIELDS if verdict.get(k) is not True]
     print('Independent reviewer:',GOOGLE,'issues:',failed,flush=True)
     if not approve(verdict):return None,'rejected: '+','.join(failed)
+    chosen=pool_items[str(raw['id'])]
     draft['model']=model
-    draft['pool']=items[str(raw['id'])].get('pool','beta')
-    draft['beta_score']=items[str(raw['id'])].get('beta_score',0)
-    draft['alpha_score']=items[str(raw['id'])].get('alpha_score',0)
+    draft['planned_pool']=planned_pool
+    draft['actual_pool']=chosen.get('pool','watch')
+    draft['planned_direction']=direction
+    act_dir=str(raw.get('actual_direction') or '').strip()
+    draft['actual_direction']=act_dir if (act_dir and len(act_dir)<=20 and '\n' not in act_dir) else direction
+    draft['value_score']=chosen.get('value_score',0)
+    draft['heat_level']=chosen.get('heat_level','NA')
     return draft,'accepted'
 
 def deliver(now,t,draft):
@@ -128,13 +145,19 @@ def deliver(now,t,draft):
     url=create_github_issue(cfg,issue_title=f"[{kind}] {draft['title']}",issue_body=post,
                            labels=[kind,'模型:DeepSeek'],repo_dir=ROOT_DIR)
     if not url:raise RuntimeError('Missing Issue, do not publish')
+    actual_pool=draft.get('actual_pool','beta')
+    planned_pool=draft.get('planned_pool','beta')
+    planned_dir=draft.get('planned_direction',direction)
+    actual_dir=draft.get('actual_direction',direction)
     record_entry(ledger,slot_id=slot,author=author,mode=mode,track='hot',topic=draft['topic'],
                  title=draft['title'],source_urls=[draft['url']],output_file=str(path.relative_to(ROOT_DIR)),
-                 emailed=False,strategy_bucket=f"curated_{draft.get('pool','beta')}")
+                 emailed=False,strategy_bucket=f"curated_{actual_pool}")
     entry=ledger['entries'][-1]
-    entry.update(issue_url=url,angle=draft['angle'],direction=direction,structure_type=draft['structure'],
-                 reviewer=GOOGLE,pool=draft.get('pool','beta'),
-                 beta_score=draft.get('beta_score',0),alpha_score=draft.get('alpha_score',0))
+    entry.update(issue_url=url,angle=draft['angle'],direction=direction,
+                 planned_direction=planned_dir,actual_direction=actual_dir,
+                 planned_pool=planned_pool,actual_pool=actual_pool,
+                 structure_type=draft['structure'],reviewer=GOOGLE,
+                 value_score=draft.get('value_score',0),heat_level=draft.get('heat_level','NA'))
     save_ledger(LEDGER_PATH,ledger)
     append_archive_entry(entry)
     sync_metrics_row(entry)

@@ -60,26 +60,46 @@ class DeskTests(unittest.TestCase):
     def test_sources_expanded_hosts_and_hot_board_boost(self):
         from src.news_fetcher import NewsItem
         mock_pool=[
-            NewsItem('今日头条热榜','居民医保家庭共济代缴新规','https://www.toutiao.com/trending/1/','','',heat_score=6500000,heat_label='头条热度650.0万'),
-            NewsItem('今日头条热榜','某明星官宣恋情上热搜','https://www.toutiao.com/trending/2/','','',heat_score=9000000,heat_label='头条热度900.0万'),
-            NewsItem('中新网-财经','国家医保局明确居民医保家庭共济代缴细则，每人400元','https://www.chinanews.com.cn/cj/2026/12-26/1.shtml','','摘要','医保缴费400元，财政补助724元，断缴等待3个月。'*30),
-            NewsItem('界面新闻','广州论坛发布五项成果研判2027全球政经','https://www.jiemian.com/article/99.html','','摘要','论坛开幕致辞。'*60),
-            NewsItem('新浪科技消费','开元名都强制下载App才能住房乘梯，消费者投诉退费难','https://finance.sina.com.cn/roll/2026-12-26/1.shtml','','摘要','消费者入住被强制收费与下载App，退费僵持300元。'*30),
+            NewsItem('今日头条热榜','居民医保家庭共济代缴新规','https://www.toutiao.com/trending/1/','','',heat_score=6500000,heat_label='头条热度650.0万',board_rank=1,board_size=30),
+            NewsItem('今日头条热榜','春节假期银行停业安排','https://www.toutiao.com/trending/2/','','',heat_score=6000000,heat_label='头条热度600.0万',board_rank=2,board_size=30),
+            NewsItem('今日头条热榜','某明星官宣恋情上热搜','https://www.toutiao.com/trending/3/','','',heat_score=9000000,heat_label='头条热度900.0万',board_rank=3,board_size=30),
+            NewsItem('中新网-财经','国家医保局明确居民医保家庭共济代缴细则，每人400元','https://www.chinanews.com.cn/cj/2026/12-26/1.shtml','','摘要','国家医保局宣布居民医保每人缴费400元，断缴将面临等待期争议，直接影响参保人看病报销。'*12),
+            NewsItem('界面新闻','观阅山海，鉴见高端海居','https://www.jiemian.com/article/99.html','','摘要','高端海居项目展示。'*50),
+            NewsItem('新浪科技消费','开元名都强制下载App才能住房乘梯，消费者投诉退费难','https://finance.sina.com.cn/roll/2026-12-26/1.shtml','','摘要','酒店被曝强制消费者下载App才能乘梯，退费300元引发维权争议，公司回应正在调整。'*12),
             NewsItem('新浪娱乐','某明星综艺红毯生图曝光','https://news.sina.com.cn/s/2026/1.shtml','','摘要','正文'*400),
+            # Red-team anti-gaming tests from ChatGPT audit:
+            NewsItem('中新网-社会','春节假期景点游览安排','https://www.chinanews.com.cn/sh/2026/12-26/2.shtml','','摘要','景区发布春节假期游览通知，天气晴好欢迎游客。'*20),
+            NewsItem('中新网-社会','某县发布通知','https://www.chinanews.com.cn/sh/2026/12-26/3.shtml','','摘要','2026年 2026年 2026年 2026年 2026年 大众平安过节。'*30),
         ]
         with patch('src.desk.fetch_news',return_value=mock_pool), \
-             patch('src.desk.fetch_cross_source_coverage',return_value=[]):
+             patch('src.desk.fetch_cross_source_coverage',return_value=['交叉报道1']) as mock_cross:
             res=desk.sources({'version':1,'entries':[]})
-        self.assertEqual(len(res),3)
-        # Hot-board matched high-heat ChinaNews item must rank #1 with real heat score
-        self.assertIn('热榜直连',res['0']['source'])
-        self.assertIn('650.0万',res['0']['heat'])
-        self.assertGreater(res['0']['beta_score'], res['1']['beta_score'])
-        # PR/forum fluff must score strictly below real consumer/wallet conflict
+        titles=[v['title'] for v in res.values()]
+        # 1. Pure PR soft-ad and zero-value year-spam/holiday-mismatch MUST NOT enter candidates
+        self.assertNotIn('观阅山海，鉴见高端海居', titles)
+        self.assertNotIn('某县发布通知', titles)
+        self.assertNotIn('春节假期景点游览安排', titles)
+        self.assertTrue(all('明星' not in t for t in titles))
+        # 2. Hot-board matched Beta + independent Alpha both enter with EQUAL cross-source coverage
         by_title={v['title']:v for v in res.values()}
-        self.assertGreater(
-            by_title['开元名都强制下载App才能住房乘梯，消费者投诉退费难']['beta_score'],
-            by_title['广州论坛发布五项成果研判2027全球政经']['beta_score'],
-        )
-        # Entertainment noise must be excluded
-        self.assertTrue(all('明星' not in v['title'] for v in res.values()))
+        med=by_title['国家医保局明确居民医保家庭共济代缴细则，每人400元']
+        hotel=by_title['开元名都强制下载App才能住房乘梯，消费者投诉退费难']
+        self.assertEqual(med['pool'], 'beta')
+        self.assertEqual(med['heat_level'], 'H2')
+        self.assertEqual(hotel['pool'], 'alpha')
+        self.assertEqual(hotel['heat_level'], 'NA')
+        self.assertEqual(hotel['related'], ['交叉报道1'])
+        self.assertEqual(mock_cross.call_count, len(res))
+        # 3. Verify synthetic year-spam + ambiguous brand words cannot game score_candidate
+        spam_item=NewsItem('中新网-社会','某县发布通知','https://www.chinanews.com.cn/sh/2026/12-26/3.shtml','','','2026年 '*5 + '大众平安。'*40)
+        spam_ev=desk.score_candidate(spam_item, mock_pool[:2])
+        self.assertLess(spam_ev['value_score'], 20)
+        self.assertNotIn('known_entity', spam_ev['evidence'])
+        self.assertNotIn('meaningful_number', spam_ev['evidence'])
+        # 4. Verify holiday substring does not falsely match different event
+        holiday_item=NewsItem('中新网-社会','春节假期景点游览安排','https://www.chinanews.com.cn/sh/2026/12-26/2.shtml','','','景区公告。'*40)
+        holiday_ev=desk.score_candidate(holiday_item, mock_pool[:2])
+        self.assertFalse(holiday_ev['hot_hit'])
+        self.assertEqual(holiday_ev['heat_level'], 'NA')
+        # 5. Alpha slots rotate by day instead of hard-locking to fixed times
+        self.assertNotEqual(desk.alpha_slots_for_day('2026-12-27'), desk.alpha_slots_for_day('2026-12-28'))
