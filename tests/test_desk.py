@@ -50,3 +50,9 @@ class DeskTests(unittest.TestCase):
             r=review(root)
             self.assertEqual(r['24小时_按北京发布日期与体裁'][0]['汇总']['总阅读'],2)
             self.assertFalse(r['72小时_按北京发布日期与体裁'])
+
+    def test_notes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'2026-12.csv').write_text("date,issue_number,published_to_toutiao,review_notes\n2026-12-30,1,yes,复测标题动词\n2026-12-30,2,yes,下次保留涨粉数\n2026-12-30,3,,下次改动\n")
+            self.assertEqual(desk.review_notes("2027-01-01",root),[["","1","复测标题动词"]])
