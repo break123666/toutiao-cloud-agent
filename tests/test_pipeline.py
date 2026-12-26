@@ -264,7 +264,8 @@ class TestToutiaoCloudAgent(unittest.TestCase):
     def test_load_viral_playbook(self) -> None:
         from pathlib import Path
         content = load_viral_playbook()
-        self.assertIn("高互动爆款母题", content)
+        self.assertIn("今日头条动态爆款大脑", content)
+        self.assertGreater(len(content), 200)
         self.assertEqual(load_viral_playbook(Path("/nonexistent/playbook.md")), "")
 
     def test_build_daily_digest_markdown(self) -> None:

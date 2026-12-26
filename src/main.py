@@ -48,7 +48,7 @@ def infer_flash_track(now_bjt: datetime) -> str:
     return "hot"
 
 
-def load_viral_playbook(path: Path = PLAYBOOK_PATH, max_chars: int = 2200) -> str:
+def load_viral_playbook(path: Path = PLAYBOOK_PATH, max_chars: int = 2600) -> str:
     if not path.exists():
         return ""
     return path.read_text(encoding="utf-8").strip()[:max_chars]
