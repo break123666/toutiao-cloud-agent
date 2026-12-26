@@ -3,7 +3,7 @@ from __future__ import annotations
 import json,os,re,subprocess,sys,time
 from datetime import datetime
 from pathlib import Path
-from . import desk
+from . import desk, title_trial
 from .config import LEDGER_PATH,ROOT_DIR,POSTS_DIR,GitHubConfig
 from .cloud_review import call,DEEP,DEEP_ALT,GOOGLE,approve,FIELDS,RUBRIC
 from .dedup import (BJT,load_ledger,recent_entries,count_day_entries,is_slot_done,
@@ -65,6 +65,7 @@ def produce(now,t,ledger,trial=False):
          同龄观察_小时编号体裁实发标题展现阅读点击率角度=desk.recent_stats(day)[-12:],
          编辑复测建议=desk.review_notes(day),资料=safe_input(items))
     system=(ROOT_DIR/'prompts/cloud_writer.md').read_text()
+    system += "\n" + title_trial.guidance(day,t)
     model=DEEP
     try:
         raw=call(model,system,brief,16384 if mode=='long' else 8192)
@@ -118,7 +119,7 @@ def deliver(now,t,draft):
     if not url:raise RuntimeError('Missing Issue, do not publish')
     record_entry(ledger,slot_id=slot,author=author,mode=mode,track='hot',topic=draft['topic'],
                  title=draft['title'],source_urls=[draft['url']],output_file=str(path.relative_to(ROOT_DIR)),
-                 emailed=False,strategy_bucket='curated')
+                 emailed=False,strategy_bucket=title_trial.verified_pair(day,t,draft))
     entry=ledger['entries'][-1]
     entry.update(issue_url=url,angle=draft['angle'],direction=direction,structure_type=draft['structure'],reviewer=GOOGLE)
     save_ledger(LEDGER_PATH,ledger)

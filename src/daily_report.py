@@ -3,6 +3,7 @@ from datetime import datetime,timedelta
 from collections import defaultdict
 from .dedup import BJT, count_day_entries, load_ledger
 from .config import LEDGER_PATH, METRICS_DIR
+from .title_trial import describe
 from .desk_review import review, stats
 
 def main():
@@ -31,6 +32,9 @@ def main():
             rest = summary['移除最高后总阅读']
             label = {'long':'长文', 'flash':'微头条'}.get(mode, '体裁待核')
             print(f"- {label}近七天共 {len(items)} 篇，阅读中位数 {summary['阅读中位数']}，移除最高一篇后总阅读 {rest if rest is not None else '样本不足'}。")
+        trial = describe(by_mode.get("long",[]))
+        if trial:
+            print(trial)
         for g in groups:
             items = sorted(g['作品'],key=lambda r:int(r['reads'].replace(',','')),reverse=True)
             pairs = '，'.join('#'+r['issue_number']+' 阅读 '+str(int(r['reads'].replace(',',''))) for r in items if (r.get('issue_number') or '').isdigit())
