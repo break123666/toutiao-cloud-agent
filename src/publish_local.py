@@ -91,21 +91,11 @@ def publish_local(
                 f"Daily hard cap reached ({total_today}/{DAILY_HARD_CAP} on {date_str}); "
                 "refusing to publish more posts today to avoid content flooding."
             )
-        if total_today < DAILY_HARD_CAP:
-            if total_today >= total_target:
-                print(
-                    f"[publish_local] Daily target reached ({total_today}/{total_target} on {date_str}). "
-                    "Skipping scheduled local publish."
-                )
-                return None
-            mode_cap = long_target if mode == "long" else flash_target
-            mode_count = long_today if mode == "long" else flash_today
-            if mode_count >= mode_cap:
-                print(
-                    f"[publish_local] Daily {mode} quota reached ({mode_count}/{mode_cap} on {date_str}). "
-                    "Skipping scheduled local publish."
-                )
-                return None
+        mode_cap = long_target if mode == "long" else flash_target
+        mode_count = long_today if mode == "long" else flash_today
+        if total_today >= total_target or mode_count >= mode_cap:
+            print(f"[publish_local] Daily quota reached for {mode}.")
+            return None
 
     tag_low = (model_tag or "antigravity").strip().lower()
     if tag_low in ("doubao", "豆包"):
