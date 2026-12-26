@@ -8,16 +8,23 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from .config import ARCHIVE_DIR, METRICS_DIR
+from .config import ARCHIVE_DIR, METRICS_DIR, SPRINT_STATUS_PATH
 from .news_fetcher import NewsItem
 
 BJT = timezone(timedelta(hours=8))
 
 DAILY_TARGET_TOTAL = 40
-DAILY_HARD_CAP = 50
+DAILY_HARD_CAP = 60
 DAILY_LONG_TARGET = 24
 DAILY_FLASH_TARGET = 16
+SPRINT_TARGET_TOTAL = 52
+SPRINT_LONG_TARGET = 30
+SPRINT_FLASH_TARGET = 22
 LEDGER_HOT_LIMIT = 1500
+
+VIRAL_MIN_READS = 10000
+VIRAL_MIN_IMPRESSIONS = 50000
+VIRAL_MIN_COMMENTS = 50
 
 METRICS_FIELDNAMES: tuple[str, ...] = (
     "issue_number",
@@ -59,6 +66,67 @@ FLASH_SLOTS: tuple[tuple[int, int], ...] = (
     (13, 20), (14, 20), (15, 20), (16, 20), (17, 20), (18, 20),
     (19, 20), (20, 20), (21, 20), (22, 20),
 )
+
+
+def _parse_int_metric(val: str) -> int:
+    cleaned = re.sub(r"[^\d]", "", str(val or ""))
+    return int(cleaned) if cleaned else 0
+
+
+def check_day_viral_hit(date_str: str, metrics_dir: Path = METRICS_DIR) -> dict[str, Any] | None:
+    """Inspect Muse-populated data/metrics/YYYY-MM.csv for any viral hit on `date_str`."""
+    csv_path = metrics_dir / f"{date_str[:7]}.csv"
+    if not csv_path.exists():
+        return None
+    best_row: dict[str, Any] | None = None
+    best_score = -1
+    with csv_path.open("r", encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            if (row.get("date") or "").strip() != date_str:
+                continue
+            reads = _parse_int_metric(row.get("reads", ""))
+            impressions = _parse_int_metric(row.get("impressions", ""))
+            comments = _parse_int_metric(row.get("comments", ""))
+            if reads >= VIRAL_MIN_READS or impressions >= VIRAL_MIN_IMPRESSIONS or comments >= VIRAL_MIN_COMMENTS:
+                score = reads * 5 + impressions + comments * 200
+                if score > best_score:
+                    best_score = score
+                    best_row = dict(row)
+    return best_row
+
+
+def load_sprint_status(date_str: str, path: Path = SPRINT_STATUS_PATH) -> dict[str, Any]:
+    default = {
+        "date": date_str,
+        "mode": "normal",
+        "sprint_active": False,
+        "winner_title": "",
+        "winner_issue": "",
+        "reason": "",
+    }
+    if not path.exists():
+        return default
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if str(data.get("date") or "") != date_str:
+            return default
+        return {**default, **data}
+    except Exception:
+        return default
+
+
+def save_sprint_status(status: dict[str, Any], path: Path = SPRINT_STATUS_PATH) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def effective_daily_targets(date_str: str, path: Path = SPRINT_STATUS_PATH) -> tuple[int, int, int]:
+    """Return (total_target, long_target, flash_target), auto-expanded when 16:00 viral sprint is active."""
+    st = load_sprint_status(date_str, path=path)
+    if st.get("sprint_active"):
+        return SPRINT_TARGET_TOTAL, SPRINT_LONG_TARGET, SPRINT_FLASH_TARGET
+    return DAILY_TARGET_TOTAL, DAILY_LONG_TARGET, DAILY_FLASH_TARGET
 
 
 def count_day_entries(ledger: dict[str, Any], date_str: str) -> tuple[int, int, int]:

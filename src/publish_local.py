@@ -9,13 +9,11 @@ from pathlib import Path
 
 from .config import LEDGER_PATH, POSTS_DIR, ROOT_DIR, load_config
 from .dedup import (
-    DAILY_FLASH_TARGET,
     DAILY_HARD_CAP,
-    DAILY_LONG_TARGET,
-    DAILY_TARGET_TOTAL,
     append_archive_entry,
     compute_slot_id,
     count_day_entries,
+    effective_daily_targets,
     load_ledger,
     post_day_dir,
     record_entry,
@@ -74,19 +72,20 @@ def publish_local(
             subprocess.run(["git", "pull", "--rebase", "origin", "main"], cwd=ROOT_DIR, capture_output=True)
         ledger = load_ledger(LEDGER_PATH)
         total_today, long_today, flash_today = count_day_entries(ledger, date_str)
+        total_target, long_target, flash_target = effective_daily_targets(date_str)
         if not ignore_daily_cap and total_today >= DAILY_HARD_CAP:
             raise RuntimeError(
                 f"Daily hard cap reached ({total_today}/{DAILY_HARD_CAP} on {date_str}); "
                 "refusing to publish more posts today to avoid content flooding."
             )
         if respect_daily_target:
-            if total_today >= DAILY_TARGET_TOTAL:
+            if total_today >= total_target:
                 print(
-                    f"[publish_local] Daily target reached ({total_today}/{DAILY_TARGET_TOTAL} on {date_str}). "
+                    f"[publish_local] Daily target reached ({total_today}/{total_target} on {date_str}). "
                     "Skipping scheduled local publish."
                 )
                 return None
-            mode_cap = DAILY_LONG_TARGET if mode == "long" else DAILY_FLASH_TARGET
+            mode_cap = long_target if mode == "long" else flash_target
             mode_count = long_today if mode == "long" else flash_today
             if mode_count >= mode_cap:
                 print(

@@ -17,8 +17,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from .config import LEDGER_PATH, POSTS_DIR, ROOT_DIR, load_config
-from .dedup import load_ledger, post_day_dir
+from .config import LEDGER_PATH, POSTS_DIR, ROOT_DIR, SPRINT_STATUS_PATH, load_config
+from .dedup import check_day_viral_hit, load_ledger, post_day_dir, save_sprint_status
 from .github_publisher import create_github_issue
 
 BJT = timezone(timedelta(hours=8))
@@ -143,6 +143,76 @@ def update_github_issue(issue_number: int, body_file: Path, new_title: str = "")
     print(f"[daily_ops] updated GitHub Issue #{issue_number}")
 
 
+def update_sprint_mode(
+    date_str: str,
+    *,
+    force_mode: str = "",
+    winner_title: str = "",
+    reason: str = "",
+    push_git: bool = False,
+) -> dict[str, Any]:
+    if force_mode == "sprint":
+        status = {
+            "date": date_str,
+            "mode": "sprint",
+            "sprint_active": True,
+            "winner_title": "",
+            "winner_issue": "",
+            "reason": reason or "16:00 Muse 警戒线：今日尚无爆款，启动晚间高爆发冲刺加速模式",
+            "updated_at": datetime.now(BJT).isoformat(timespec="seconds"),
+        }
+    elif force_mode == "followup":
+        status = {
+            "date": date_str,
+            "mode": "followup",
+            "sprint_active": True,
+            "winner_title": winner_title.strip(),
+            "winner_issue": "",
+            "reason": reason or f"16:00 发现爆款苗头《{winner_title.strip()}》，启动晚间一鱼三吃追打模式",
+            "updated_at": datetime.now(BJT).isoformat(timespec="seconds"),
+        }
+    else:
+        hit = check_day_viral_hit(date_str)
+        if hit:
+            status = {
+                "date": date_str,
+                "mode": "followup",
+                "sprint_active": True,
+                "winner_title": str(hit.get("title") or "").strip(),
+                "winner_issue": str(hit.get("issue_number") or "").strip(),
+                "reason": (
+                    f"16:00 体检命中爆款 #{hit.get('issue_number', '')}《{hit.get('title', '')}》"
+                    f"（阅读={hit.get('reads') or '-'} / 展现={hit.get('impressions') or '-'} / 评论={hit.get('comments') or '-'}），启动一鱼三吃追打"
+                ),
+                "updated_at": datetime.now(BJT).isoformat(timespec="seconds"),
+            }
+        else:
+            status = {
+                "date": date_str,
+                "mode": "sprint",
+                "sprint_active": True,
+                "winner_title": "",
+                "winner_issue": "",
+                "reason": "16:00 体检未检测到当日爆款，自动开启晚间冲刺加速模式（配额放宽至 52 篇，硬上限 60 篇）",
+                "updated_at": datetime.now(BJT).isoformat(timespec="seconds"),
+            }
+
+    path = save_sprint_status(status, path=SPRINT_STATUS_PATH)
+    print(f"[daily_ops] sprint status -> {status['mode']} ({status['reason']})")
+    if push_git:
+        rel = str(path.relative_to(ROOT_DIR))
+        for cmd in (
+            ["git", "add", rel],
+            ["git", "commit", "-m", f"chore: set viral sprint mode ({status['mode']}) for {date_str}"],
+            ["git", "pull", "--rebase", "origin", "main"],
+            ["git", "push", "origin", "main"],
+        ):
+            proc = subprocess.run(cmd, cwd=ROOT_DIR, capture_output=True, text=True)
+            if proc.returncode != 0 and "nothing to commit" not in (proc.stdout + proc.stderr).lower():
+                print(f"[daily_ops] git warning ({' '.join(cmd)}): {proc.stderr.strip()}")
+    return status
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Daily ops for Toutiao hub-and-spoke workflow")
     parser.add_argument("--label-self", choices=["long", "flash"], help="Rename current pipeline conversation with BJT date")
@@ -156,6 +226,10 @@ def main() -> None:
     parser.add_argument("--update-issue", type=int, default=0, help="Edit an existing GitHub Issue number")
     parser.add_argument("--body-file", default="", help="Markdown file path for --update-issue")
     parser.add_argument("--title", default="", help="Optional new issue title for --update-issue")
+    parser.add_argument("--check-viral-sprint", action="store_true", help="16:00 BJT check metrics CSV and trigger sprint/followup")
+    parser.add_argument("--trigger-sprint", action="store_true", help="Manually/Muse activate today's 16:00 viral sprint acceleration")
+    parser.add_argument("--trigger-followup", default="", help="Activate one-fish-three-meals followup mode for a winning title")
+    parser.add_argument("--reason", default="", help="Optional note for sprint/followup activation")
     args = parser.parse_args()
 
     now_bjt = datetime.now(BJT)
@@ -182,6 +256,13 @@ def main() -> None:
         if not args.body_file:
             raise SystemExit("--body-file is required with --update-issue")
         update_github_issue(args.update_issue, Path(args.body_file), new_title=args.title)
+
+    if args.trigger_sprint:
+        update_sprint_mode(date_str, force_mode="sprint", reason=args.reason, push_git=args.push)
+    elif args.trigger_followup:
+        update_sprint_mode(date_str, force_mode="followup", winner_title=args.trigger_followup, reason=args.reason, push_git=args.push)
+    elif args.check_viral_sprint:
+        update_sprint_mode(date_str, reason=args.reason, push_git=args.push)
 
     if args.archive_self_if_night and is_night_time:
         ok = _update_conversation_annotations(conv_id, {"archived": True})

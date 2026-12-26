@@ -7,16 +7,15 @@ from pathlib import Path
 
 from .config import LEDGER_PATH, PLAYBOOK_PATH, POSTS_DIR, PROMPTS_DIR, ROOT_DIR, load_config
 from .dedup import (
-    DAILY_FLASH_TARGET,
     DAILY_HARD_CAP,
-    DAILY_LONG_TARGET,
-    DAILY_TARGET_TOTAL,
     append_archive_entry,
     compute_slot_id,
     count_day_entries,
+    effective_daily_targets,
     filter_fresh_news,
     is_slot_done,
     load_ledger,
+    load_sprint_status,
     post_day_dir,
     recent_entries,
     record_entry,
@@ -90,21 +89,33 @@ def run(
     dry_run: bool,
     skip_if_slot_done: bool,
     ignore_daily_cap: bool = False,
+    sprint_only: bool = False,
 ) -> Path | None:
     cfg = load_config()
     now_bjt = datetime.now(BJT)
     date_str = now_bjt.strftime("%Y-%m-%d")
     time_str = now_bjt.strftime("%H%M")
     slot_id = compute_slot_id(mode, now_bjt)
+    sprint_status = load_sprint_status(date_str)
+
+    if sprint_only and not sprint_status.get("sprint_active"):
+        print(f"[main] --sprint-only slot skipped: 16:00 viral sprint is not active on {date_str}.")
+        return None
+    if sprint_only:
+        slot_id = f"{date_str}:{mode}:sprint{time_str}"
 
     if track_arg == "auto":
-        track = infer_flash_track(now_bjt) if mode == "flash" else infer_long_track(now_bjt)
+        if sprint_only:
+            track = "stock" if (now_bjt.hour % 2 == 1) else "hot"
+        else:
+            track = infer_flash_track(now_bjt) if mode == "flash" else infer_long_track(now_bjt)
     else:
         track = track_arg
-    print(f"[main] BJT={now_bjt.isoformat(timespec='seconds')} mode={mode} track={track} slot={slot_id} dry_run={dry_run}")
+    print(f"[main] BJT={now_bjt.isoformat(timespec='seconds')} mode={mode} track={track} slot={slot_id} sprint={sprint_status.get('mode')} dry_run={dry_run}")
 
     ledger = load_ledger(LEDGER_PATH)
     total_today, long_today, flash_today = count_day_entries(ledger, date_str)
+    total_target, long_target, flash_target = effective_daily_targets(date_str)
     if not ignore_daily_cap and total_today >= DAILY_HARD_CAP:
         print(
             f"[main] Daily hard cap reached ({total_today}/{DAILY_HARD_CAP} on {date_str}). "
@@ -112,13 +123,13 @@ def run(
         )
         return None
     if skip_if_slot_done:
-        if total_today >= DAILY_TARGET_TOTAL:
+        if total_today >= total_target:
             print(
-                f"[main] Daily target reached ({total_today}/{DAILY_TARGET_TOTAL} on {date_str}). "
+                f"[main] Daily target reached ({total_today}/{total_target} on {date_str}). "
                 f"Skipping scheduled cloud run."
             )
             return None
-        mode_cap = DAILY_LONG_TARGET if mode == "long" else DAILY_FLASH_TARGET
+        mode_cap = long_target if mode == "long" else flash_target
         mode_count = long_today if mode == "long" else flash_today
         if mode_count >= mode_cap:
             print(
@@ -179,9 +190,22 @@ def run(
         if playbook_text
         else ""
     )
+    sprint_block = ""
+    if sprint_status.get("mode") == "followup" and sprint_status.get("winner_title"):
+        sprint_block = (
+            f"【🚀 16:00 爆款一鱼三吃追打模式已开启】今日已命中爆款苗头《{sprint_status['winner_title']}》，"
+            f"请优先从不同切角、上下游关联群体或延展算账角度做高爆发追打（绝不重复复述原文），乘胜放大流量！\n\n"
+        )
+    elif sprint_status.get("sprint_active"):
+        sprint_block = (
+            "【🔥 16:00 Muse 爆款冲刺模式已开启】今日截至下午 4 点尚无大爆款，本篇为晚间必出爆款冲锋稿！"
+            "请务必挑选最具强冲突、强数字反差与全民切身痛点的一手素材（优先昔日明星大牛股跌落神坛复盘或 0-3 小时刚爆的民生钱包大事件），"
+            "把标题具体实体词、折叠线/前3句钩子和结尾递话筒做到极致！\n\n"
+        )
     user_prompt = (
         f"当前北京时间：{now_bjt.strftime('%Y年%m月%d日 %H:%M')}\n"
         f"本次赛道：{track_desc}\n\n"
+        f"{sprint_block}"
         f"{playbook_block}"
         f"以下近期已写过的选题严禁重复：\n{avoid_block}\n\n"
         f"以下是刚刚抓取的最新真实资讯候选（前几条已附原文摘录和同话题交叉报道），请优先挑选与普通人切身利益或强公共冲突最相关、素材最扎实的一条深挖：\n"
@@ -294,7 +318,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--ignore-daily-cap",
         action="store_true",
-        help="强制跳过每日 50 篇硬上限熔断（仅限极端突发手动使用）",
+        help="强制跳过每日 60 篇硬上限熔断（仅限极端突发手动使用）",
+    )
+    parser.add_argument(
+        "--sprint-only",
+        action="store_true",
+        help="仅当今日 16:00 爆款冲刺/追打模式开启时才执行（平时自动零消耗跳过）",
     )
     return parser.parse_args()
 
@@ -307,4 +336,5 @@ if __name__ == "__main__":
         dry_run=args.dry_run,
         skip_if_slot_done=args.skip_if_slot_done,
         ignore_daily_cap=args.ignore_daily_cap,
+        sprint_only=args.sprint_only,
     )

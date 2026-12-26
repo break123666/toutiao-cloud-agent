@@ -12,6 +12,7 @@ PROMPTS_DIR = ROOT_DIR / "prompts"
 POSTS_DIR = ROOT_DIR / "posts"
 LEDGER_PATH = DATA_DIR / "ledger.json"
 PLAYBOOK_PATH = DATA_DIR / "viral_playbook.md"
+SPRINT_STATUS_PATH = DATA_DIR / "sprint_status.json"
 
 DEFAULT_MODELSCOPE_MODELS = (
     "deepseek-ai/DeepSeek-V4.1-Flash-1214:auto,"

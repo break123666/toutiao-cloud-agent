@@ -11,14 +11,21 @@ from src.dedup import (
     DAILY_TARGET_TOTAL,
     FLASH_SLOTS,
     LONG_SLOTS,
+    SPRINT_FLASH_TARGET,
+    SPRINT_LONG_TARGET,
+    SPRINT_TARGET_TOTAL,
     append_archive_entry,
+    check_day_viral_hit,
     compute_slot_id,
     count_day_entries,
+    effective_daily_targets,
     filter_fresh_news,
     is_similar_topic,
     is_slot_done,
+    load_sprint_status,
     post_day_dir,
     record_entry,
+    save_sprint_status,
     sync_metrics_row,
 )
 from src.github_publisher import format_post_markdown, sanitize_flash_body
@@ -85,7 +92,7 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertEqual(len(FLASH_SLOTS), 16)
         self.assertEqual(len(LONG_SLOTS) + len(FLASH_SLOTS), DAILY_TARGET_TOTAL)
         self.assertEqual(DAILY_TARGET_TOTAL, 40)
-        self.assertEqual(DAILY_HARD_CAP, 50)
+        self.assertEqual(DAILY_HARD_CAP, 60)
 
         local_slot = compute_slot_id("long", datetime(2026, 12, 25, 9, 0, tzinfo=BJT))
         cloud_slot = compute_slot_id("long", datetime(2026, 12, 25, 9, 15, tzinfo=BJT))
@@ -282,6 +289,42 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertIn("今日头条动态爆款大脑", content)
         self.assertGreater(len(content), 200)
         self.assertEqual(load_viral_playbook(Path("/nonexistent/playbook.md")), "")
+
+    def test_viral_sprint_check_and_targets(self) -> None:
+        import csv
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sprint_file = root / "sprint_status.json"
+            self.assertEqual(effective_daily_targets("2026-12-26", path=sprint_file), (40, 24, 16))
+            self.assertIsNone(check_day_viral_hit("2026-12-26", metrics_dir=root / "metrics"))
+
+            # Activate 16:00 sprint -> targets expand automatically
+            save_sprint_status(
+                {"date": "2026-12-26", "mode": "sprint", "sprint_active": True, "winner_title": ""},
+                path=sprint_file,
+            )
+            self.assertEqual(
+                effective_daily_targets("2026-12-26", path=sprint_file),
+                (SPRINT_TARGET_TOTAL, SPRINT_LONG_TARGET, SPRINT_FLASH_TARGET),
+            )
+            # Next day resets cleanly back to normal 40
+            self.assertEqual(effective_daily_targets("2026-12-27", path=sprint_file), (40, 24, 16))
+            self.assertFalse(load_sprint_status("2026-12-27", path=sprint_file)["sprint_active"])
+
+            # Simulate Muse recording a viral hit in metrics CSV
+            metrics_dir = root / "metrics"
+            metrics_dir.mkdir(parents=True, exist_ok=True)
+            csv_path = metrics_dir / "2026-12.csv"
+            with csv_path.open("w", encoding="utf-8", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=["issue_number", "date", "title", "impressions", "reads", "comments"])
+                w.writeheader()
+                w.writerow({"issue_number": "40", "date": "2026-12-26", "title": "隆基复盘", "impressions": "68000", "reads": "14200", "comments": "95"})
+            hit = check_day_viral_hit("2026-12-26", metrics_dir=metrics_dir)
+            self.assertIsNotNone(hit)
+            self.assertEqual(hit["issue_number"], "40")
 
     def test_build_daily_digest_markdown(self) -> None:
         ledger = {

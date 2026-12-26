@@ -1,0 +1,102 @@
+name: 16:00 Muse Viral Check & Evening Sprint Booster
+
+on:
+  schedule:
+    # 1) 每天北京时间 16:05 (UTC 08:05)：自动核查 data/metrics/YYYY-MM.csv 当日是否已有爆款
+    #    - 尚无爆款 -> 自动开启当日冲刺模式（配额 40->52，硬上限 60），后续晚间加密加写高爆发稿
+    #    - 已有爆款 -> 自动开启一鱼三吃追打模式
+    - cron: '5 8 * * *'
+    # 2) 晚间冲刺加密加场（仅当 sprint_active=true 时真正出稿，否则 0 消耗自动跳过）：
+    #    - 冲刺长文：BJT 17:50, 19:50, 21:15, 21:45 (UTC 09:50, 11:50, 13:15, 13:45)
+    #    - 冲刺微头条：BJT 16:50, 18:50, 20:50, 21:50 (UTC 08:50, 10:50, 12:50, 13:50)
+    - cron: '50 8,9,10,11,12,13 * * *'
+    - cron: '15,45 13 * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: '操作类型 (check=体检 / trigger_sprint=强制开冲刺 / trigger_followup=一鱼三吃追打 / run_long=立刻冲刺写1篇长文 / run_flash=立刻冲刺写1篇微头条)'
+        required: false
+        default: 'check'
+        type: choice
+        options:
+          - check
+          - trigger_sprint
+          - trigger_followup
+          - run_long
+          - run_flash
+      winner_title:
+        description: '（仅 trigger_followup 时填写）当日爆款标题'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+  models: read
+
+concurrency:
+  group: toutiao-ledger-write
+  cancel-in-progress: false
+
+jobs:
+  viral-sprint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Execute 16:00 viral check or evening sprint slot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://api-inference.modelscope.cn/v1' }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL || 'deepseek-ai/DeepSeek-V4.1-Flash-1214:auto' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
+          FALLBACK_LLM_BASE_URL: ${{ secrets.FALLBACK_LLM_BASE_URL }}
+          FALLBACK_LLM_API_KEY: ${{ secrets.FALLBACK_LLM_API_KEY }}
+          FALLBACK_LLM_MODEL: ${{ secrets.FALLBACK_LLM_MODEL }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ACT="${{ github.event.inputs.action }}"
+            if [ "$ACT" = "trigger_sprint" ]; then
+              python -m src.daily_ops --trigger-sprint
+            elif [ "$ACT" = "trigger_followup" ]; then
+              python -m src.daily_ops --trigger-followup "${{ github.event.inputs.winner_title }}"
+            elif [ "$ACT" = "run_long" ]; then
+              python -m src.main --mode long --track stock --sprint-only --skip-if-slot-done
+            elif [ "$ACT" = "run_flash" ]; then
+              python -m src.main --mode flash --track auto --sprint-only --skip-if-slot-done
+            else
+              python -m src.daily_ops --check-viral-sprint
+            fi
+          else
+            CRON="${{ github.event.schedule }}"
+            UTC_H=$(date -u +%H)
+            if [ "$CRON" = "5 8 * * *" ]; then
+              python -m src.daily_ops --check-viral-sprint
+            elif [ "$CRON" = "15,45 13 * * *" ] || [ "$UTC_H" = "09" ] || [ "$UTC_H" = "11" ]; then
+              python -m src.main --mode long --track auto --sprint-only --skip-if-slot-done
+            else
+              python -m src.main --mode flash --track auto --sprint-only --skip-if-slot-done
+            fi
+          fi
+
+      - name: Commit sprint status, post archive and updated ledger
+        run: |
+          git config user.name "toutiao-cloud-agent"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/sprint_status.json data/ledger.json data/archive data/metrics posts/ || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: viral sprint update and archive"
+            git pull --rebase origin main || true
+            git push
+          fi
