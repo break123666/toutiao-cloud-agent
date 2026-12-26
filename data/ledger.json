@@ -634,6 +634,22 @@
       "output_file": "posts/2026-12/2026-12-26/flash/1022-被卡脖子6年-华为照样量产381款芯片.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/39"
+    },
+    {
+      "created_at": "2026-12-26T10:50:34+08:00",
+      "slot_id": "2026-12-26:long:1030",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "stock",
+      "topic": "隆基绿能2026前三季亏47.13亿市值从5420亿跌至800亿级复盘",
+      "title": "从5420亿摔到800亿，前三季亏47亿，光伏茅咋了",
+      "source_urls": [
+        "https://36kr.com",
+        "https://news.qq.com"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/articles/1050-从5420亿摔到800亿-前三季亏47亿-光伏茅咋了.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/40"
     }
   ]
 }
