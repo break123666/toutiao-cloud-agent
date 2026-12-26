@@ -1,0 +1,179 @@
+"""Daily operations CLI for the Toutiao hub-and-spoke workflow:
+- Label the current pipeline conversation with today's BJT date
+- Auto-archive pipeline conversations after the final nightly run (22:00 / 22:20) to prevent context bloat
+- Generate & publish a nightly Daily Digest GitHub Issue for 3-minute review in the Master Console
+- Update an existing GitHub Issue cleanly after single-article edits
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from .config import LEDGER_PATH, POSTS_DIR, ROOT_DIR, load_config
+from .dedup import load_ledger
+from .github_publisher import create_github_issue
+
+BJT = timezone(timedelta(hours=8))
+
+
+def _update_conversation_annotations(conversation_id: str, annotations: dict[str, Any]) -> bool:
+    if not conversation_id:
+        return False
+    addr = os.environ.get("ANTIGRAVITY_LS_ADDRESS") or "localhost:5387"
+    csrf = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "")
+    payload = json.dumps({"conversationId": conversation_id, "annotations": annotations}).encode("utf-8")
+    req = urllib.request.Request(
+        f"http://{addr}/product.v1.ConversationService/UpdateConversation",
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "Connect-Protocol-Version": "1",
+            "x-antigravity-csrf-token": csrf,
+        },
+        method="POST",
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(req, timeout=5) as resp:
+            resp.read()
+        return True
+    except Exception as exc:
+        print(f"[daily_ops] UpdateConversation skipped: {exc}")
+        return False
+
+
+def build_daily_digest_markdown(ledger: dict[str, Any], date_str: str) -> tuple[str, int, int]:
+    """Render a concise daily digest for all entries created on `date_str` (YYYY-MM-DD, BJT)."""
+    day_entries = [
+        e
+        for e in ledger.get("entries", [])
+        if str(e.get("created_at", "")).startswith(date_str)
+        or str(e.get("slot_id", "")).startswith(f"{date_str}:")
+    ]
+    longs = [e for e in day_entries if e.get("mode") == "long"]
+    flashes = [e for e in day_entries if e.get("mode") != "long"]
+
+    def _fmt_rows(entries: list[dict[str, Any]]) -> str:
+        if not entries:
+            return "- （今日暂无记录）"
+        lines: list[str] = []
+        for idx, e in enumerate(entries, 1):
+            issue_url = str(e.get("issue_url") or "").strip()
+            issue_tag = f"[#{issue_url.rstrip('/').split('/')[-1]}]({issue_url})" if issue_url else "（无链接）"
+            track = "AI科技" if e.get("track") == "ai" else "财经民生"
+            author = "本机" if str(e.get("author", "")).startswith("local") else "云端"
+            slot = str(e.get("slot_id", "")).split(":")[-1]
+            title = str(e.get("title") or e.get("topic") or "未命名").strip()
+            lines.append(f"{idx}. `{slot}`｜`{track}`｜`{author}`｜{issue_tag} **{title}**")
+        return "\n".join(lines)
+
+    body = (
+        f"# {date_str} 今日头条产出复盘看板\n\n"
+        f"- **今日总产出**：**{len(day_entries)} 篇**（深度长文 **{len(longs)} 篇** + 热点微头条 **{len(flashes)} 篇**）\n"
+        f"- **分总复盘用法**：把今天发到头条后表现最好的 2 篇和最差的 2 篇截图，直接丢进 **「📌 头条总控复盘（主对话）」**，我会自动把规律写入 `data/viral_playbook.md`，明天本机 + 云端 30 篇立刻同步进化。\n"
+        f"- **单篇精改用法**：想改哪篇，直接把下面的 `#编号` 和修改要求发给 **「✏️ 头条实时改稿（单篇精修）」**。\n\n"
+        f"## 深度长文（{len(longs)} 篇）\n\n"
+        f"{_fmt_rows(longs)}\n\n"
+        f"## 热点微头条（{len(flashes)} 篇）\n\n"
+        f"{_fmt_rows(flashes)}\n"
+    )
+    return body, len(longs), len(flashes)
+
+
+def publish_daily_digest(date_str: str, *, push_git: bool = False, skip_if_exists: bool = False) -> Path | None:
+    out_dir = POSTS_DIR / date_str
+    digest_path = out_dir / "DAILY_DIGEST.md"
+    if skip_if_exists and digest_path.exists():
+        print(f"[daily_ops] daily digest already exists: {digest_path}")
+        return None
+
+    ledger = load_ledger(LEDGER_PATH)
+    body, n_long, n_flash = build_daily_digest_markdown(ledger, date_str)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    digest_path.write_text(body, encoding="utf-8")
+
+    cfg = load_config()
+    issue_title = f"[每日复盘看板] {date_str} 共产出 {n_long + n_flash} 篇（长文 {n_long} + 微头条 {n_flash}）"
+    issue_url = create_github_issue(
+        cfg.github,
+        issue_title=issue_title,
+        issue_body=body,
+        labels=["每日复盘"],
+        repo_dir=ROOT_DIR,
+    )
+    print(f"[daily_ops] published daily digest: {issue_url}")
+
+    if push_git:
+        rel = str(digest_path.relative_to(ROOT_DIR))
+        for cmd in (
+            ["git", "add", rel],
+            ["git", "commit", "-m", f"chore: add daily digest {date_str}"],
+            ["git", "push", "origin", "main"],
+        ):
+            proc = subprocess.run(cmd, cwd=ROOT_DIR, capture_output=True, text=True)
+            if proc.returncode != 0 and "nothing to commit" not in (proc.stdout + proc.stderr).lower():
+                print(f"[daily_ops] git warning ({' '.join(cmd)}): {proc.stderr.strip()}")
+    return digest_path
+
+
+def update_github_issue(issue_number: int, body_file: Path, new_title: str = "") -> None:
+    gh_bin = shutil.which("gh") or "/Users/machengqiang/.local/bin/gh"
+    cmd = [gh_bin, "issue", "edit", str(issue_number), "--body-file", str(body_file)]
+    if new_title.strip():
+        cmd.extend(["--title", new_title.strip()])
+    proc = subprocess.run(cmd, cwd=ROOT_DIR, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"gh issue edit failed: {proc.stderr.strip()}")
+    print(f"[daily_ops] updated GitHub Issue #{issue_number}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Daily ops for Toutiao hub-and-spoke workflow")
+    parser.add_argument("--label-self", choices=["long", "flash"], help="Rename current pipeline conversation with BJT date")
+    parser.add_argument("--archive-self-if-night", action="store_true", help="Archive current conversation if BJT hour >= --night-hour")
+    parser.add_argument("--night-hour", type=int, default=22, help="BJT hour threshold for nightly rotation (default 22)")
+    parser.add_argument("--publish-digest", action="store_true", help="Publish daily digest GitHub Issue")
+    parser.add_argument("--publish-digest-if-night", action="store_true", help="Publish daily digest only when BJT hour >= --night-hour (once/day)")
+    parser.add_argument("--date", default="", help="Override date YYYY-MM-DD (default today BJT)")
+    parser.add_argument("--push", action="store_true", help="Git commit & push daily digest")
+    parser.add_argument("--update-issue", type=int, default=0, help="Edit an existing GitHub Issue number")
+    parser.add_argument("--body-file", default="", help="Markdown file path for --update-issue")
+    parser.add_argument("--title", default="", help="Optional new issue title for --update-issue")
+    args = parser.parse_args()
+
+    now_bjt = datetime.now(BJT)
+    date_str = args.date.strip() or now_bjt.strftime("%Y-%m-%d")
+    conv_id = os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
+
+    if args.label_self:
+        title = (
+            f"📝 头条长文流水线｜{date_str}"
+            if args.label_self == "long"
+            else f"⚡ 头条微头条流水线｜{date_str}"
+        )
+        ok = _update_conversation_annotations(conv_id, {"title": title})
+        print(f"[daily_ops] label-self ({title}): {'ok' if ok else 'skipped'}")
+
+    if args.publish_digest or (args.publish_digest_if_night and now_bjt.hour >= args.night_hour):
+        publish_daily_digest(date_str, push_git=args.push, skip_if_exists=args.publish_digest_if_night)
+
+    if args.update_issue:
+        if not args.body_file:
+            raise SystemExit("--body-file is required with --update-issue")
+        update_github_issue(args.update_issue, Path(args.body_file), new_title=args.title)
+
+    if args.archive_self_if_night and now_bjt.hour >= args.night_hour:
+        ok = _update_conversation_annotations(conv_id, {"archived": True})
+        print(f"[daily_ops] nightly archive-self (BJT {now_bjt.strftime('%H:%M')}): {'ok' if ok else 'skipped'}")
+
+
+if __name__ == "__main__":
+    main()

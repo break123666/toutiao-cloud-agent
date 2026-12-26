@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from src.config import LLMProvider
+from src.daily_ops import build_daily_digest_markdown
 from src.dedup import (
     FLASH_SLOTS,
     LONG_SLOTS,
@@ -196,6 +197,36 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         content = load_viral_playbook()
         self.assertIn("高互动爆款母题", content)
         self.assertEqual(load_viral_playbook(Path("/nonexistent/playbook.md")), "")
+
+    def test_build_daily_digest_markdown(self) -> None:
+        ledger = {
+            "version": 1,
+            "entries": [
+                {
+                    "created_at": "2026-12-25T18:51:00+08:00",
+                    "slot_id": "2026-12-25:long:19",
+                    "author": "local-antigravity",
+                    "mode": "long",
+                    "track": "hot",
+                    "title": "7天后买车改零售征税",
+                    "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/13",
+                },
+                {
+                    "created_at": "2026-12-25T18:24:00+08:00",
+                    "slot_id": "2026-12-25:flash:18",
+                    "author": "cloud/modelscope",
+                    "mode": "flash",
+                    "track": "ai",
+                    "title": "字节大模型原负责人传离职",
+                    "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/8",
+                },
+            ],
+        }
+        md, n_long, n_flash = build_daily_digest_markdown(ledger, "2026-12-25")
+        self.assertEqual((n_long, n_flash), (1, 1))
+        self.assertIn("[#13]", md)
+        self.assertIn("[#8]", md)
+        self.assertIn("今日总产出**：**2 篇**", md)
 
     def test_parse_domestic_hot_boards(self) -> None:
         tt_payload = {

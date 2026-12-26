@@ -12,8 +12,11 @@ from .config import GitHubConfig
 LABEL_COLORS: dict[str, str] = {
     "头条长文": "d93f0b",
     "AI微头条快讯": "0e8a16",
+    "热点微头条": "0e8a16",
     "AI科技": "1d76db",
+    "财经民生": "fbca04",
     "商业热点": "fbca04",
+    "每日复盘": "0052cc",
     "本机Antigravity": "5319e7",
     "云端自动兜底": "006b75",
 }
