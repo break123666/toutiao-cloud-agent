@@ -17,8 +17,21 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from .config import LEDGER_PATH, METRICS_DIR, POSTS_DIR, ROOT_DIR, SPRINT_STATUS_PATH, load_config
-from .dedup import load_ledger, load_sprint_status, post_day_dir, save_sprint_status, summarize_day_metrics
+from .config import ITERATION_LOG_DIR, LEDGER_PATH, METRICS_DIR, POSTS_DIR, ROOT_DIR, SPRINT_STATUS_PATH, load_config
+from .dedup import (
+    STRATEGY_BUCKETS,
+    VIRAL_MIN_COMMENTS,
+    VIRAL_MIN_IMPRESSIONS,
+    VIRAL_MIN_READS,
+    append_iteration_log,
+    get_strategy_bucket,
+    load_ledger,
+    load_sprint_status,
+    pick_next_strategy_bucket,
+    post_day_dir,
+    save_sprint_status,
+    summarize_day_metrics,
+)
 from .github_publisher import create_github_issue
 
 BJT = timezone(timedelta(hours=8))
@@ -153,6 +166,8 @@ def update_sprint_mode(
     now_hour_bjt: int | None = None,
     metrics_dir: Path = METRICS_DIR,
     sprint_path: Path = SPRINT_STATUS_PATH,
+    log_dir: Path = ITERATION_LOG_DIR,
+    strategy_bucket: str = "",
 ) -> dict[str, Any]:
     now_bjt = datetime.now(BJT)
     hour_bjt = now_bjt.hour if now_hour_bjt is None else now_hour_bjt
@@ -168,6 +183,13 @@ def update_sprint_mode(
         "max_comments": summary["max_comments"],
     }
 
+    prev_bucket = str(prev.get("strategy_bucket") or "")
+    chosen_bucket = (
+        get_strategy_bucket(strategy_bucket)
+        if strategy_bucket
+        else pick_next_strategy_bucket(prev_bucket, hour_bjt)
+    )
+
     if force_mode == "sprint":
         status = {
             "date": date_str,
@@ -178,8 +200,11 @@ def update_sprint_mode(
             "winner_issue": "",
             "rising_title": str((summary.get("rising_hit") or {}).get("title") or "").strip(),
             "rising_issue": str((summary.get("rising_hit") or {}).get("issue_number") or "").strip(),
+            "strategy_bucket": chosen_bucket["id"],
+            "strategy_name": chosen_bucket["name"],
+            "strategy_guidance": chosen_bucket["guidance"],
             "hourly_snapshot": snapshot,
-            "reason": reason or f"{hour_bjt:02d}:00 实时联动：今日尚无爆款，提前启动高爆发冲刺加速模式",
+            "reason": reason or f"{hour_bjt:02d}:00 实时联动：今日尚无爆款，提前启动高爆发冲刺加速模式（本轮切入：{chosen_bucket['name']}）",
             "updated_at": now_bjt.isoformat(timespec="seconds"),
         }
     elif force_mode == "followup":
@@ -192,6 +217,9 @@ def update_sprint_mode(
             "winner_issue": "",
             "rising_title": "",
             "rising_issue": "",
+            "strategy_bucket": "followup",
+            "strategy_name": "爆款一鱼三吃追打",
+            "strategy_guidance": f"围绕已起量爆款《{winner_title.strip()}》追打幕后微头条、换切角长文与评论翻牌续集。",
             "hourly_snapshot": snapshot,
             "reason": reason or f"{hour_bjt:02d}:00 实时联动发现爆款《{winner_title.strip()}》，启动一鱼三吃追打模式",
             "updated_at": now_bjt.isoformat(timespec="seconds"),
@@ -209,6 +237,9 @@ def update_sprint_mode(
                 "winner_issue": str(hit.get("issue_number") or "").strip(),
                 "rising_title": "",
                 "rising_issue": "",
+                "strategy_bucket": "followup",
+                "strategy_name": "爆款一鱼三吃追打",
+                "strategy_guidance": f"围绕命中爆款《{str(hit.get('title') or '').strip()}》追打不同切角与翻牌续集。",
                 "hourly_snapshot": snapshot,
                 "reason": (
                     f"{hour_bjt:02d}:00 每小时巡检命中爆款 #{hit.get('issue_number', '')}《{hit.get('title', '')}》"
@@ -226,10 +257,13 @@ def update_sprint_mode(
                 "winner_issue": "",
                 "rising_title": str((rising or {}).get("title") or "").strip(),
                 "rising_issue": str((rising or {}).get("issue_number") or "").strip(),
+                "strategy_bucket": chosen_bucket["id"],
+                "strategy_name": chosen_bucket["name"],
+                "strategy_guidance": chosen_bucket["guidance"],
                 "hourly_snapshot": snapshot,
                 "reason": (
-                    f"{hour_bjt:02d}:00 每小时巡检仍未命中爆款（当前最高阅读={snapshot['max_reads']} / 展现={snapshot['max_impressions']} / 评论={snapshot['max_comments']}），"
-                    "保持高爆发冲刺加速模式（目标 52 篇，硬上限 60 篇）"
+                    f"{hour_bjt:02d}:00 每小时巡检仍未命中爆款（最高阅读={snapshot['max_reads']} / 展现={snapshot['max_impressions']} / 评论={snapshot['max_comments']}），"
+                    f"自动轮转至「{chosen_bucket['name']}」冲刺加量（目标 52 篇，硬上限 60 篇）"
                 ),
                 "updated_at": now_bjt.isoformat(timespec="seconds"),
             }
@@ -243,10 +277,13 @@ def update_sprint_mode(
                 "winner_issue": "",
                 "rising_title": str(rising.get("title") or "").strip(),
                 "rising_issue": str(rising.get("issue_number") or "").strip(),
+                "strategy_bucket": chosen_bucket["id"],
+                "strategy_name": chosen_bucket["name"],
+                "strategy_guidance": chosen_bucket["guidance"],
                 "hourly_snapshot": snapshot,
                 "reason": (
                     f"{hour_bjt:02d}:00 每小时巡检发现上升苗头 #{rising.get('issue_number', '')}《{rising.get('title', '')}》"
-                    f"（阅读={rising.get('reads') or '-'} / 展现={rising.get('impressions') or '-'}），持续盯盘待冲破爆款线"
+                    f"（阅读={rising.get('reads') or '-'} / 展现={rising.get('impressions') or '-'}），下小时配合「{chosen_bucket['name']}」试水"
                 ),
                 "updated_at": now_bjt.isoformat(timespec="seconds"),
             }
@@ -260,21 +297,39 @@ def update_sprint_mode(
                 "winner_issue": "",
                 "rising_title": "",
                 "rising_issue": "",
+                "strategy_bucket": chosen_bucket["id"],
+                "strategy_name": chosen_bucket["name"],
+                "strategy_guidance": chosen_bucket["guidance"],
                 "hourly_snapshot": snapshot,
                 "reason": (
                     f"{hour_bjt:02d}:00 每小时巡检完成（已回填 {snapshot['measured_count']} 篇，最高阅读={snapshot['max_reads']}），"
-                    "尚无爆款，继续每小时跟踪，16:00 仍无爆款自动开启冲刺"
+                    f"无爆款→下小时自动轮转「{chosen_bucket['name']}」，16:00 仍无爆款自动开启冲刺"
                 ),
                 "updated_at": now_bjt.isoformat(timespec="seconds"),
             }
 
     path = save_sprint_status(status, path=sprint_path)
+    log_path = append_iteration_log(
+        {
+            "date": date_str,
+            "hour_bjt": hour_bjt,
+            "event_type": f"manual_{force_mode}" if force_mode else "hourly_sync",
+            "mode": status["mode"],
+            "sprint_active": status["sprint_active"],
+            "prev_strategy_bucket": prev_bucket,
+            "strategy_bucket": status["strategy_bucket"],
+            "strategy_name": status["strategy_name"],
+            "decision": status["reason"],
+            "metrics_snapshot": snapshot,
+        },
+        log_dir=log_dir,
+    )
     print(f"[daily_ops] sprint status -> {status['mode']} ({status['reason']})")
     if push_git:
-        rel = str(path.relative_to(ROOT_DIR))
+        rel_files = [str(path.relative_to(ROOT_DIR)), str(log_path.relative_to(ROOT_DIR))]
         for cmd in (
-            ["git", "add", rel],
-            ["git", "commit", "-m", f"chore: hourly viral sync ({status['mode']}) for {date_str}"],
+            ["git", "add", *rel_files],
+            ["git", "commit", "-m", f"chore: hourly viral sync ({status['mode']}/{status['strategy_bucket']}) for {date_str}"],
             ["git", "pull", "--rebase", "origin", "main"],
             ["git", "push", "origin", "main"],
         ):
@@ -282,6 +337,113 @@ def update_sprint_mode(
             if proc.returncode != 0 and "nothing to commit" not in (proc.stdout + proc.stderr).lower():
                 print(f"[daily_ops] git warning ({' '.join(cmd)}): {proc.stderr.strip()}")
     return status
+
+
+def build_weekly_review_markdown(
+    end_date_str: str,
+    *,
+    days: int = 7,
+    metrics_dir: Path = METRICS_DIR,
+    log_dir: Path = ITERATION_LOG_DIR,
+) -> str:
+    """Aggregate last `days` of Muse metrics + iteration audit logs into a weekly deep-review report."""
+    import csv
+
+    end_dt = datetime.strptime(end_date_str, "%Y-%m-%d").date()
+    start_dt = end_dt - timedelta(days=days - 1)
+    valid_dates = {(start_dt + timedelta(days=i)).isoformat() for i in range(days)}
+    months = sorted({d[:7] for d in valid_dates})
+
+    rows: list[dict[str, str]] = []
+    for ym in months:
+        p = metrics_dir / f"{ym}.csv"
+        if p.exists():
+            with p.open("r", encoding="utf-8", newline="") as f:
+                for row in csv.DictReader(f):
+                    if (row.get("date") or "").strip() in valid_dates:
+                        rows.append(row)
+
+    def _num(v: str) -> int:
+        digits = "".join(ch for ch in str(v or "") if ch.isdigit())
+        return int(digits) if digits else 0
+
+    measured = [r for r in rows if _num(r.get("reads", "")) > 0 or _num(r.get("impressions", "")) > 0 or _num(r.get("comments", "")) > 0]
+    virals = [
+        r
+        for r in measured
+        if _num(r.get("reads", "")) >= VIRAL_MIN_READS
+        or _num(r.get("impressions", "")) >= VIRAL_MIN_IMPRESSIONS
+        or _num(r.get("comments", "")) >= VIRAL_MIN_COMMENTS
+    ]
+
+    # Breakdown by strategy_bucket
+    bucket_names = {b["id"]: b["name"] for b in STRATEGY_BUCKETS}
+    bucket_stats: dict[str, list[dict[str, str]]] = {}
+    for r in rows:
+        b = (r.get("strategy_bucket") or "").strip() or "untagged"
+        bucket_stats.setdefault(b, []).append(r)
+
+    bucket_lines: list[str] = []
+    for bid, items in sorted(bucket_stats.items(), key=lambda kv: len(kv[1]), reverse=True):
+        m_items = [x for x in items if _num(x.get("reads", "")) > 0 or _num(x.get("impressions", "")) > 0]
+        avg_reads = int(sum(_num(x.get("reads", "")) for x in m_items) / len(m_items)) if m_items else 0
+        max_reads = max((_num(x.get("reads", "")) for x in m_items), default=0)
+        v_cnt = sum(
+            1
+            for x in m_items
+            if _num(x.get("reads", "")) >= VIRAL_MIN_READS
+            or _num(x.get("impressions", "")) >= VIRAL_MIN_IMPRESSIONS
+            or _num(x.get("comments", "")) >= VIRAL_MIN_COMMENTS
+        )
+        label = bucket_names.get(bid, bid)
+        bucket_lines.append(
+            f"| {label} | {len(items)} | {len(m_items)} | {avg_reads} | {max_reads} | {v_cnt} |"
+        )
+
+    ranked = sorted(measured, key=lambda x: (_num(x.get("reads", "")) * 5 + _num(x.get("impressions", "")) + _num(x.get("comments", "")) * 200), reverse=True)
+    top_lines = [
+        f"- `#{r.get('issue_number', '')}`｜{r.get('date', '')}｜`{r.get('strategy_bucket') or r.get('track')}`｜阅读 `{_num(r.get('reads', ''))}` / 展现 `{_num(r.get('impressions', ''))}` / 评论 `{_num(r.get('comments', ''))}`｜**{r.get('title', '')}**"
+        for r in ranked[:5]
+    ] or ["- （本周尚无已回填成绩数据）"]
+
+    bottom_lines = [
+        f"- `#{r.get('issue_number', '')}`｜{r.get('date', '')}｜`{r.get('strategy_bucket') or r.get('track')}`｜阅读 `{_num(r.get('reads', ''))}` / 展现 `{_num(r.get('impressions', ''))}` / 评论 `{_num(r.get('comments', ''))}`｜**{r.get('title', '')}**"
+        for r in list(reversed(ranked[-5:]))
+    ] if len(ranked) > 1 else ["- （样本不足）"]
+
+    # Audit log entries
+    log_entries: list[dict[str, Any]] = []
+    for ym in months:
+        lp = log_dir / f"{ym}.jsonl"
+        if lp.exists():
+            for line in lp.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                obj = json.loads(line)
+                if str(obj.get("date", "")) in valid_dates:
+                    log_entries.append(obj)
+
+    log_lines = [
+        f"- `{e.get('timestamp_bjt', '')}`｜`{e.get('event_type', '')}`｜`{e.get('mode', '')}`｜`{e.get('strategy_bucket', '')}`：{e.get('decision', '')}"
+        for e in log_entries[-30:]
+    ] or ["- （本周暂无留痕事件）"]
+
+    return (
+        f"# 周度深度复盘报告（{start_dt.isoformat()} 至 {end_dt.isoformat()}）\n\n"
+        f"- **总产出**：`{len(rows)}` 篇｜**Muse 已回填成绩**：`{len(measured)}` 篇｜**命中爆款**：`{len(virals)}` 篇｜**留痕决策记录**：`{len(log_entries)}` 条\n\n"
+        f"## 一、四类策略池实测表现对比（新鲜热点 vs 余温热点 vs 常青痛点 vs 昔日大牛股）\n\n"
+        f"| 策略池 | 总篇数 | 有数据篇数 | 均阅读 | 最高阅读 | 爆款数 |\n"
+        f"|---|---:|---:|---:|---:|---:|\n"
+        + ("\n".join(bucket_lines) if bucket_lines else "| （暂无数据） | 0 | 0 | 0 | 0 | 0 |")
+        + "\n\n## 二、本周 Top 5 优等生（做加法标杆）\n\n"
+        + "\n".join(top_lines)
+        + "\n\n## 三、本周 Bottom 5 待诊断样本（查手艺 vs 减法候选）\n\n"
+        + "\n".join(bottom_lines)
+        + "\n\n## 四、本周策略换招与加量执行留痕（最近 30 条）\n\n"
+        + "\n".join(log_lines)
+        + "\n"
+    )
 
 
 def main() -> None:
@@ -301,6 +463,8 @@ def main() -> None:
     parser.add_argument("--trigger-sprint", action="store_true", help="Manually/Muse activate today's 16:00 viral sprint acceleration")
     parser.add_argument("--trigger-followup", default="", help="Activate one-fish-three-meals followup mode for a winning title")
     parser.add_argument("--reason", default="", help="Optional note for sprint/followup activation")
+    parser.add_argument("--strategy-bucket", default="", help="Optional explicit strategy bucket (fresh_hot/lingering_hot/evergreen_pain/fallen_bluechip)")
+    parser.add_argument("--weekly-report", action="store_true", help="Generate 7-day deep review report into data/iteration_log/")
     args = parser.parse_args()
 
     now_bjt = datetime.now(BJT)
@@ -329,11 +493,18 @@ def main() -> None:
         update_github_issue(args.update_issue, Path(args.body_file), new_title=args.title)
 
     if args.trigger_sprint:
-        update_sprint_mode(date_str, force_mode="sprint", reason=args.reason, push_git=args.push)
+        update_sprint_mode(date_str, force_mode="sprint", reason=args.reason, push_git=args.push, strategy_bucket=args.strategy_bucket)
     elif args.trigger_followup:
         update_sprint_mode(date_str, force_mode="followup", winner_title=args.trigger_followup, reason=args.reason, push_git=args.push)
     elif args.check_viral_sprint:
-        update_sprint_mode(date_str, reason=args.reason, push_git=args.push)
+        update_sprint_mode(date_str, reason=args.reason, push_git=args.push, strategy_bucket=args.strategy_bucket)
+
+    if args.weekly_report:
+        report_md = build_weekly_review_markdown(date_str, days=7)
+        ITERATION_LOG_DIR.mkdir(parents=True, exist_ok=True)
+        out = ITERATION_LOG_DIR / f"WEEKLY_REVIEW_{date_str}.md"
+        out.write_text(report_md, encoding="utf-8")
+        print(f"[daily_ops] wrote weekly deep review report: {out}")
 
     if args.archive_self_if_night and is_night_time:
         ok = _update_conversation_annotations(conv_id, {"archived": True})

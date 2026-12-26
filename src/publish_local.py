@@ -15,6 +15,7 @@ from .dedup import (
     count_day_entries,
     effective_daily_targets,
     load_ledger,
+    load_sprint_status,
     post_day_dir,
     record_entry,
     save_ledger,
@@ -29,7 +30,7 @@ BJT = timezone(timedelta(hours=8))
 def _sync_to_github(slot_id: str, post_rel_path: str) -> None:
     cmds = [
         ["git", "pull", "--rebase", "origin", "main"],
-        ["git", "add", "data/ledger.json", "data/archive", "data/metrics", post_rel_path],
+        ["git", "add", "data/ledger.json", "data/archive", "data/metrics", "data/iteration_log", post_rel_path],
         ["git", "commit", "-m", f"chore: publish {slot_id} by local Antigravity"],
         ["git", "push", "origin", "main"],
     ]
@@ -56,6 +57,7 @@ def publish_local(
     dry_run: bool,
     respect_daily_target: bool = False,
     ignore_daily_cap: bool = False,
+    strategy_bucket: str = "",
 ) -> Path | None:
     cfg = load_config()
     now_bjt = datetime.now(BJT)
@@ -144,6 +146,10 @@ def publish_local(
         print(f"[publish_local] published GitHub Issue: {issue_url}")
 
         ledger = load_ledger(LEDGER_PATH)
+        resolved_bucket = strategy_bucket.strip() or str(
+            load_sprint_status(date_str).get("strategy_bucket")
+            or ("fallen_bluechip" if resolved_track == "stock" else "fresh_hot")
+        )
         record_entry(
             ledger,
             slot_id=slot_id,
@@ -155,6 +161,7 @@ def publish_local(
             source_urls=source_urls,
             output_file=post_rel_path,
             emailed=False,
+            strategy_bucket=resolved_bucket,
         )
         ledger["entries"][-1]["issue_url"] = issue_url
         entry = ledger["entries"][-1]
@@ -191,7 +198,12 @@ def main() -> None:
     parser.add_argument(
         "--ignore-daily-cap",
         action="store_true",
-        help="Bypass the 50/day hard cap (emergency manual override only)",
+        help="Bypass the 60/day hard cap (emergency manual override only)",
+    )
+    parser.add_argument(
+        "--strategy-bucket",
+        default="",
+        help="Optional strategy bucket tag (fresh_hot / lingering_hot / evergreen_pain / fallen_bluechip)",
     )
     args = parser.parse_args()
 
@@ -207,6 +219,7 @@ def main() -> None:
         dry_run=args.dry_run,
         respect_daily_target=args.respect_daily_target,
         ignore_daily_cap=args.ignore_daily_cap,
+        strategy_bucket=args.strategy_bucket,
     )
 
 

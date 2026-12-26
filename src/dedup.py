@@ -8,10 +8,66 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from .config import ARCHIVE_DIR, METRICS_DIR, SPRINT_STATUS_PATH
+from .config import ARCHIVE_DIR, ITERATION_LOG_DIR, METRICS_DIR, SPRINT_STATUS_PATH
 from .news_fetcher import NewsItem
 
 BJT = timezone(timedelta(hours=8))
+
+STRATEGY_BUCKETS: tuple[dict[str, str], ...] = (
+    {
+        "id": "fresh_hot",
+        "name": "A·新鲜热点（0-3小时抢第一棒）",
+        "guidance": "抢过去 0-3 小时刚爆的新政、突发民生或财经异动，第一时间用生活画面与具体算账翻译，绝不晚发捡剩饭。",
+    },
+    {
+        "id": "lingering_hot",
+        "name": "B·余温热点换切角（3-15天未散大事件）",
+        "guidance": "挑选最近 3-15 天全网仍在吵、情绪没散的大热点，避开已经被写烂的正面通稿，专切一个被忽略的细分群体或隐藏账本。",
+    },
+    {
+        "id": "evergreen_pain",
+        "name": "C·常青民生老痛点（不靠新闻随时打）",
+        "guidance": "直击 30-55 岁常青贴身痛点（物业车位、医保社保养老账、油电保费5年账、商超消费溢价、中年照护与实体职场），靠实账与强立场拉爆评论。",
+    },
+    {
+        "id": "fallen_bluechip",
+        "name": "D·昔日大牛股跌落神坛（强反差复盘）",
+        "guidance": "专攻人人听过的昔日超级白马股/行业茅：峰值市值 vs 现值、巅峰股价 vs 现价、财报变脸与商业护城河崩塌的硬核复盘（严禁荐股/预测点位/买卖建议）。",
+    },
+)
+
+
+def get_strategy_bucket(bucket_id: str) -> dict[str, str]:
+    for b in STRATEGY_BUCKETS:
+        if b["id"] == bucket_id:
+            return b
+    return STRATEGY_BUCKETS[0]
+
+
+def pick_next_strategy_bucket(prev_bucket_id: str = "", hour_bjt: int = 0) -> dict[str, str]:
+    """Rotate strategy bucket cleanly when the prior hour did not produce a viral hit."""
+    ids = [b["id"] for b in STRATEGY_BUCKETS]
+    if prev_bucket_id in ids:
+        idx = (ids.index(prev_bucket_id) + 1) % len(STRATEGY_BUCKETS)
+        return STRATEGY_BUCKETS[idx]
+    return STRATEGY_BUCKETS[hour_bjt % len(STRATEGY_BUCKETS)]
+
+
+def append_iteration_log(event: dict[str, Any], log_dir: Path = ITERATION_LOG_DIR) -> Path:
+    """Append one permanent, auditable iteration/experiment record to data/iteration_log/YYYY-MM.jsonl."""
+    now_bjt = datetime.now(BJT)
+    date_str = str(event.get("date") or now_bjt.strftime("%Y-%m-%d"))
+    month_str = date_str[:7]
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / f"{month_str}.jsonl"
+    record = {
+        "timestamp_bjt": now_bjt.isoformat(timespec="seconds"),
+        "date": date_str,
+        **event,
+    }
+    with log_path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    return log_path
 
 DAILY_TARGET_TOTAL = 40
 DAILY_HARD_CAP = 60
@@ -50,6 +106,7 @@ METRICS_FIELDNAMES: tuple[str, ...] = (
     "shares",
     "review_notes",
     "updated_by",
+    "strategy_bucket",
 )
 
 
@@ -308,6 +365,7 @@ def sync_metrics_row(entry: dict[str, Any], metrics_dir: Path = METRICS_DIR) -> 
         "title": str(entry.get("title") or entry.get("topic") or "").strip(),
         "output_file": output_file,
         "issue_url": issue_url,
+        "strategy_bucket": str(entry.get("strategy_bucket") or "").strip(),
     }
 
     matched = False
@@ -394,6 +452,7 @@ def record_entry(
     source_urls: list[str],
     output_file: str,
     emailed: bool,
+    strategy_bucket: str = "",
 ) -> None:
     ledger.setdefault("entries", []).append(
         {
@@ -407,5 +466,6 @@ def record_entry(
             "source_urls": source_urls,
             "output_file": output_file,
             "emailed": emailed,
+            "strategy_bucket": strategy_bucket,
         }
     )

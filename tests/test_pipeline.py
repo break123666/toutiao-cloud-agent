@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from src.config import LLMProvider
-from src.daily_ops import build_daily_digest_markdown, update_sprint_mode
+from src.daily_ops import build_daily_digest_markdown, build_weekly_review_markdown, update_sprint_mode
 from src.dedup import (
     DAILY_HARD_CAP,
     DAILY_TARGET_TOTAL,
@@ -347,39 +347,49 @@ class TestToutiaoCloudAgent(unittest.TestCase):
                     w.writeheader()
                     w.writerows(rows)
 
-            # 1) 11:00 no metrics yet -> watch (not sprint)
+            # 1) 11:00 no metrics yet -> watch (not sprint), rotates strategy bucket + writes audit log
+            log_dir = root / "iteration_log"
             write_rows([{"issue_number": "40", "date": "2026-12-26", "title": "隆基复盘", "published_to_toutiao": "yes", "impressions": "1200", "reads": "180", "comments": "2"}])
-            st = update_sprint_mode("2026-12-26", now_hour_bjt=11, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            st = update_sprint_mode("2026-12-26", now_hour_bjt=11, metrics_dir=metrics_dir, sprint_path=sprint_file, log_dir=log_dir)
             self.assertEqual(st["mode"], "watch")
             self.assertFalse(st["sprint_active"])
+            b1 = st["strategy_bucket"]
+            self.assertTrue(bool(b1))
 
-            # 2) 13:00 rising signal -> rising
+            # 2) 13:00 rising signal -> rising, rotates to next strategy bucket
             write_rows([{"issue_number": "40", "date": "2026-12-26", "title": "隆基复盘", "published_to_toutiao": "yes", "impressions": "22000", "reads": "4200", "comments": "18"}])
-            st = update_sprint_mode("2026-12-26", now_hour_bjt=13, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            st = update_sprint_mode("2026-12-26", now_hour_bjt=13, metrics_dir=metrics_dir, sprint_path=sprint_file, log_dir=log_dir)
             self.assertEqual(st["mode"], "rising")
             self.assertEqual(st["rising_issue"], "40")
+            self.assertNotEqual(st["strategy_bucket"], b1)
             self.assertFalse(st["sprint_active"])
 
             # 3) Manual sprint triggered early -> preserved on next hourly check before 16:00
-            st = update_sprint_mode("2026-12-26", force_mode="sprint", now_hour_bjt=14, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            st = update_sprint_mode("2026-12-26", force_mode="sprint", now_hour_bjt=14, metrics_dir=metrics_dir, sprint_path=sprint_file, log_dir=log_dir)
             self.assertEqual(st["mode"], "sprint")
             self.assertTrue(st["sprint_active"])
-            st = update_sprint_mode("2026-12-26", now_hour_bjt=15, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            st = update_sprint_mode("2026-12-26", now_hour_bjt=15, metrics_dir=metrics_dir, sprint_path=sprint_file, log_dir=log_dir)
             self.assertEqual(st["mode"], "sprint")
             self.assertTrue(st["sprint_active"])
 
             # 4) 16:00 without viral hit -> auto sprint even from clean state
             sprint_file.unlink()
-            st = update_sprint_mode("2026-12-26", now_hour_bjt=16, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            st = update_sprint_mode("2026-12-26", now_hour_bjt=16, metrics_dir=metrics_dir, sprint_path=sprint_file, log_dir=log_dir)
             self.assertEqual(st["mode"], "sprint")
             self.assertTrue(st["sprint_active"])
 
             # 5) Viral hit logged by Muse at ANY hour -> flips immediately to followup
             write_rows([{"issue_number": "40", "date": "2026-12-26", "title": "隆基复盘", "published_to_toutiao": "yes", "impressions": "78000", "reads": "14800", "comments": "88"}])
-            st = update_sprint_mode("2026-12-26", now_hour_bjt=12, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            st = update_sprint_mode("2026-12-26", now_hour_bjt=12, metrics_dir=metrics_dir, sprint_path=sprint_file, log_dir=log_dir)
             self.assertEqual(st["mode"], "followup")
             self.assertTrue(st["sprint_active"])
             self.assertEqual(st["winner_issue"], "40")
+
+            # 6) Weekly deep review report joins metrics + iteration log
+            report = build_weekly_review_markdown("2026-12-26", days=7, metrics_dir=metrics_dir, log_dir=log_dir)
+            self.assertIn("周度深度复盘报告", report)
+            self.assertIn("隆基复盘", report)
+            self.assertIn("留痕决策记录**：`6` 条", report)
 
     def test_build_daily_digest_markdown(self) -> None:
         ledger = {

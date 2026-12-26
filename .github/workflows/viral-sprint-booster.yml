@@ -101,7 +101,7 @@ jobs:
         run: |
           git config user.name "toutiao-cloud-agent"
           git config user.email "actions@users.noreply.github.com"
-          git add data/sprint_status.json data/ledger.json data/archive data/metrics posts/ || true
+          git add data/sprint_status.json data/iteration_log data/ledger.json data/archive data/metrics posts/ || true
           if ! git diff --cached --quiet; then
             git commit -m "chore: viral sprint update and archive"
             git pull --rebase origin main || true

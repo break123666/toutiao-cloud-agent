@@ -197,15 +197,22 @@ def run(
             f"请优先从不同切角、上下游关联群体或延展算账角度做高爆发追打（绝不重复复述原文），乘胜放大流量！\n\n"
         )
     elif sprint_status.get("sprint_active"):
+        bucket_hint = ""
+        if sprint_status.get("strategy_name"):
+            bucket_hint = f"\n本小时轮转测试策略：**{sprint_status['strategy_name']}**——{sprint_status.get('strategy_guidance', '')}"
         sprint_block = (
             "【🔥 每小时实时联动：高爆发冲刺模式已开启】今日截至目前尚无爆款，本篇为必出爆款冲锋稿！"
-            "请务必挑选最具强冲突、强数字反差与全民切身痛点的一手素材（优先昔日明星大牛股跌落神坛复盘或 0-3 小时刚爆的民生钱包大事件），"
-            "把标题具体实体词、折叠线/前3句钩子和结尾递话筒做到极致！\n\n"
+            "请务必挑选最具强冲突、强数字反差与全民切身痛点的一手素材，"
+            f"把标题具体实体词、折叠线/前3句钩子和结尾递话筒做到极致！{bucket_hint}\n\n"
         )
     elif sprint_status.get("mode") == "rising" and sprint_status.get("rising_title"):
         sprint_block = (
             f"【📈 每小时实时联动：发现上升苗头】今日《{sprint_status['rising_title']}》数据正在抬头，"
             f"可顺势关注同人群关心的相邻强痛点或换切角深化，加速冲破爆款线。\n\n"
+        )
+    elif sprint_status.get("strategy_name"):
+        sprint_block = (
+            f"【🎯 本小时策略实验方向：{sprint_status['strategy_name']}】{sprint_status.get('strategy_guidance', '')}\n\n"
         )
     user_prompt = (
         f"当前北京时间：{now_bjt.strftime('%Y年%m月%d日 %H:%M')}\n"
@@ -299,6 +306,7 @@ def run(
             source_urls=source_urls,
             output_file=str(out_file.relative_to(ROOT_DIR)),
             emailed=False,
+            strategy_bucket=str(sprint_status.get("strategy_bucket") or ("fallen_bluechip" if track == "stock" else "fresh_hot")),
         )
         ledger["entries"][-1]["issue_url"] = issue_url
         entry = ledger["entries"][-1]
