@@ -14,7 +14,7 @@ def call(model,instructions,data,max_tokens):
         endpoint="https://api-inference.modelscope.cn/v1/chat/completions"
         headers={"Authorization":"Bearer "+os.environ["LLM_API_KEY"]}
         body={"model":model,"messages":[{"role":"system","content":instructions},
-              {"role":"user","content":payload}],"max_tokens":max_tokens,"temperature":0.58}
+              {"role":"user","content":payload}],"max_tokens":max_tokens,"temperature":0.5,"enable_thinking":False,"thinking":{"type":"disabled"}}
     elif model==GOOGLE:
         endpoint=f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         headers={"x-goog-api-key":os.environ["TOUTIAO_GEMINI_FREE"]}
@@ -37,13 +37,20 @@ def call(model,instructions,data,max_tokens):
     try:
         if model in (DEEP,DEEP_ALT):
             choice=v["choices"][0]
-            if choice["finish_reason"]=="length":raise ValueError
+            if choice.get("finish_reason")=="length":
+                print("Output budget exhausted")
+                raise ValueError
             txt=choice["message"]["content"]
         else:
             choice=v["candidates"][0]
             if choice.get("finishReason")!="STOP":raise ValueError
             txt=''.join(p.get("text","") for p in choice["content"]["parts"] if not p.get("thought"))
-        return extract_json_object(txt)
+        if not txt:raise ValueError
+        try:
+            return extract_json_object(txt)
+        except ValueError:
+            print("Invalid response structure. Length:",len(txt),"JSON delimiters:", txt.count("{"),txt.count("}"))
+            raise
     except Exception:
         raise RuntimeError(f"{model} incomplete or malformed JSON") from None
 

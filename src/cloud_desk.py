@@ -67,13 +67,13 @@ def produce(now,t,ledger,trial=False):
     system=(ROOT_DIR/'prompts/cloud_writer.md').read_text()
     model=DEEP
     try:
-        raw=call(model,system,brief,6500 if mode=='long' else 3200)
+        raw=call(model,system,brief,16384 if mode=='long' else 8192)
     except RuntimeError as e:
         if not any(x in str(e) for x in ('429','HTTP 50','unavailable')):raise
         print('Primary temporarily unavailable. One approved alternative only.',flush=True)
         time.sleep(5)
         model=DEEP_ALT
-        raw=call(model,system,brief,6500 if mode=='long' else 3200)
+        raw=call(model,system,brief,16384 if mode=='long' else 8192)
     print('Writer:',model,flush=True)
     draft,reason=check(raw,items,t,avoid)
     if not draft:return None,reason
