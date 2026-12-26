@@ -682,6 +682,22 @@
       "output_file": "posts/2026-12/2026-12-26/articles/1050-403元跌到50元-蒸发6000亿-免税茅明明还在赚钱.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/42"
+    },
+    {
+      "created_at": "2026-12-26T10:51:03+08:00",
+      "slot_id": "2026-12-26:long:1030",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "stock",
+      "topic": "长春高新股价从523元跌至67元2026前三季净利暴跌49.68%复盘",
+      "title": "从523元摔到67元、净利腰斩，东北药茅输在哪了",
+      "source_urls": [
+        "https://www.eastmoney.com",
+        "https://www.ifeng.com"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/articles/1050-从523元摔到67元-净利腰斩-东北药茅输在哪了.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/43"
     }
   ]
 }
