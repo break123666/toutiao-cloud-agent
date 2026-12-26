@@ -183,6 +183,13 @@ def update_sprint_mode(
         "max_comments": summary["max_comments"],
     }
 
+    complete = summary["complete_count"]
+    ready = complete > 0 and complete == summary["published_count"]
+    snapshot["complete_count"] = complete
+    snapshot["coverage"] = "complete" if ready else ("partial" if summary["measured_count"] else "missing")
+    if not summary["measured_count"]:
+        snapshot.update(max_reads=None, max_impressions=None, max_comments=None)
+
     prev_bucket = str(prev.get("strategy_bucket") or "")
     chosen_bucket = (
         get_strategy_bucket(strategy_bucket)
@@ -247,7 +254,7 @@ def update_sprint_mode(
                 ),
                 "updated_at": now_bjt.isoformat(timespec="seconds"),
             }
-        elif hour_bjt >= 16 or prev.get("manual_sprint") or prev.get("mode") == "sprint":
+        elif prev.get("manual_sprint") or (ready and hour_bjt >= 16):
             status = {
                 "date": date_str,
                 "mode": "sprint",
@@ -308,6 +315,10 @@ def update_sprint_mode(
                 "updated_at": now_bjt.isoformat(timespec="seconds"),
             }
 
+    if status.get("manual_sprint"):
+        status["reason"] = f"手动冲刺，完整回填 {complete}/{summary['published_count']}，不据此判断当日表现。" + reason
+    elif not ready and status["mode"] == "watch":
+        status["reason"] = f"发布或回填待确认，完整回填 {complete}/{summary['published_count']}，暂不自动冲刺。"
     path = save_sprint_status(status, path=sprint_path)
     log_path = append_iteration_log(
         {

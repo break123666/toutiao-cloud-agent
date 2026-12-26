@@ -1,0 +1,162 @@
+[
+  {
+    "issue": "1",
+    "source": "Muse 2026-12-26",
+    "mode": "flash",
+    "impressions": 228,
+    "reads": 2,
+    "group": "comparison"
+  },
+  {
+    "issue": "2",
+    "source": "Muse 2026-12-26",
+    "mode": "flash",
+    "impressions": 415,
+    "reads": 38,
+    "group": "comparison"
+  },
+  {
+    "issue": "3",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 79867,
+    "reads": 9743,
+    "group": "viral_by_impressions"
+  },
+  {
+    "issue": "4",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 345,
+    "reads": 2,
+    "group": "comparison"
+  },
+  {
+    "issue": "5",
+    "source": "Muse 2026-12-26",
+    "mode": "flash",
+    "impressions": 248,
+    "reads": 1,
+    "group": "comparison"
+  },
+  {
+    "issue": "6",
+    "source": "Muse 2026-12-26",
+    "mode": "flash",
+    "impressions": 227,
+    "reads": 0,
+    "group": "comparison"
+  },
+  {
+    "issue": "7",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 715,
+    "reads": 32,
+    "group": "comparison"
+  },
+  {
+    "issue": "9",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 295,
+    "reads": 2,
+    "group": "comparison"
+  },
+  {
+    "issue": "10",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 536,
+    "reads": 2,
+    "group": "comparison"
+  },
+  {
+    "issue": "11",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 299,
+    "reads": 0,
+    "group": "comparison"
+  },
+  {
+    "issue": "12",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 323,
+    "reads": 1,
+    "group": "comparison"
+  },
+  {
+    "issue": "13",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 463,
+    "reads": 1,
+    "group": "comparison"
+  },
+  {
+    "issue": "14",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 306,
+    "reads": 0,
+    "group": "comparison"
+  },
+  {
+    "issue": "15",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 319,
+    "reads": 1,
+    "group": "comparison"
+  },
+  {
+    "issue": "16",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 1362,
+    "reads": 8,
+    "group": "comparison"
+  },
+  {
+    "issue": "17",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 404,
+    "reads": 5,
+    "group": "comparison"
+  },
+  {
+    "issue": "18",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 389,
+    "reads": 3,
+    "group": "comparison"
+  },
+  {
+    "issue": "19",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 348,
+    "reads": 1,
+    "group": "comparison"
+  },
+  {
+    "issue": "20",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 2458,
+    "reads": 133,
+    "group": "comparison"
+  },
+  {
+    "issue": "29",
+    "source": "Muse 2026-12-26",
+    "mode": "long",
+    "impressions": 483,
+    "reads": 2,
+    "group": "comparison"
+  }
+]

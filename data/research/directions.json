@@ -1,0 +1,103 @@
+[
+  {
+    "direction": "企业兴衰",
+    "refresh_on": "季报、债务与经营变化",
+    "candidate_ids": [
+      "FB-01",
+      "FB-02",
+      "FB-03",
+      "FB-04",
+      "FB-05",
+      "FB-06",
+      "FB-07",
+      "FB-08"
+    ]
+  },
+  {
+    "direction": "商业巨头",
+    "refresh_on": "重大业务调整",
+    "candidate_ids": [
+      "FB-14",
+      "FB-15",
+      "FB-18"
+    ]
+  },
+  {
+    "direction": "老品牌",
+    "refresh_on": "年报、渠道调整",
+    "candidate_ids": [
+      "FB-09",
+      "FB-10",
+      "FB-11",
+      "FB-12"
+    ]
+  },
+  {
+    "direction": "行业洗牌",
+    "refresh_on": "行业月报、产销数据",
+    "candidate_ids": [
+      "FB-17",
+      "FB-19",
+      "FB-20"
+    ]
+  },
+  {
+    "direction": "普通人生意",
+    "refresh_on": "门店调整、加盟成本变化",
+    "candidate_ids": [
+      "FB-13",
+      "FB-16"
+    ]
+  },
+  {
+    "direction": "就业与收入",
+    "refresh_on": "薪酬政策、招聘数据",
+    "candidate_ids": [
+      "FB-29"
+    ]
+  },
+  {
+    "direction": "社保养老",
+    "refresh_on": "缴费口径、医保政策调整",
+    "candidate_ids": [
+      "FB-27",
+      "FB-28"
+    ]
+  },
+  {
+    "direction": "房产与家庭资产",
+    "refresh_on": "法拍、存款及理财月报",
+    "candidate_ids": [
+      "FB-23",
+      "FB-24",
+      "FB-25"
+    ]
+  },
+  {
+    "direction": "城市经济",
+    "refresh_on": "地方统计与商业地产季报",
+    "candidate_ids": [
+      "FB-26"
+    ]
+  },
+  {
+    "direction": "消费与商业模式",
+    "refresh_on": "家庭开支与税费变化",
+    "candidate_ids": [
+      "FB-30"
+    ]
+  },
+  {
+    "direction": "金融案件",
+    "refresh_on": "判决或监管通报",
+    "candidate_ids": []
+  },
+  {
+    "direction": "科技与财富",
+    "refresh_on": "企业公告与产品变化",
+    "candidate_ids": [
+      "FB-21",
+      "FB-22"
+    ]
+  }
+]

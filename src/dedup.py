@@ -107,6 +107,7 @@ METRICS_FIELDNAMES: tuple[str, ...] = (
     "review_notes",
     "updated_by",
     "strategy_bucket",
+    "toutiao_content_id", "published_at", "measured_at", "published_title",
 )
 
 
@@ -128,58 +129,71 @@ FLASH_SLOTS: tuple[tuple[int, int], ...] = (
 )
 
 
-def _parse_int_metric(val: str) -> int:
-    cleaned = re.sub(r"[^\d]", "", str(val or ""))
-    return int(cleaned) if cleaned else 0
+def _parse_int_metric(val: str) -> int | None:
+    raw = str(val if val is not None else "").strip()
+    if re.fullmatch(r"[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+", raw):
+        return int(raw.replace(",", ""))
+    return None
+
+
+def _bjt_stamp(value: str) -> str:
+    if not value:
+        return ""
+    try:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    return (stamp if stamp.tzinfo else stamp.replace(tzinfo=BJT)).astimezone(BJT).isoformat()
 
 
 def summarize_day_metrics(date_str: str, metrics_dir: Path = METRICS_DIR) -> dict[str, Any]:
-    """Summarize Muse-populated data/metrics/YYYY-MM.csv for `date_str` (hourly sync)."""
-    summary: dict[str, Any] = {
-        "date": date_str,
-        "total_rows": 0,
-        "published_count": 0,
-        "measured_count": 0,
-        "max_reads": 0,
-        "max_impressions": 0,
-        "max_comments": 0,
-        "viral_hit": None,
-        "rising_hit": None,
-    }
-    csv_path = metrics_dir / f"{date_str[:7]}.csv"
-    if not csv_path.exists():
-        return summary
+    """Read published works by Beijing publication date, including carried-over drafts."""
+    summary = dict(date=date_str, total_rows=0, published_count=0, measured_count=0,
+                   complete_count=0, max_reads=0, max_impressions=0, max_comments=0,
+                   viral_hit=None, rising_hit=None)
+    best_viral = best_rising = None
+    best_viral_score = best_rising_score = -1
+    works = {}
+    for path in sorted(metrics_dir.glob("????-??.csv")):
+        with path.open(encoding="utf-8-sig", newline="") as f:
+            for i, row in enumerate(csv.DictReader(f)):
+                if row.get("date") == date_str:
+                    summary["total_rows"] += 1
+                if (row.get("published_to_toutiao") or "").strip().lower() not in ("yes","true","1","是","已发布"):
+                    continue
+                pub = (row.get("published_at") or "").strip()
+                day = _bjt_stamp(pub)[:10] if pub else row.get("date")
+                if day != date_str:
+                    continue
+                key = (row.get("toutiao_content_id") or "").strip() or (path, i)
+                when = _bjt_stamp(row.get("measured_at"))
+                if key not in works or when >= works[key][0]:
+                    works[key] = (when, row)
 
-    best_viral: dict[str, Any] | None = None
-    best_viral_score = -1
-    best_rising: dict[str, Any] | None = None
-    best_rising_score = -1
+    summary["published_count"] = len(works)
+    for _, row in works.values():
+        metrics = [_parse_int_metric(row.get(k)) for k in ("reads", "impressions", "comments")]
+        if all(n is None for n in metrics):
+            continue
+        summary["measured_count"] += 1
+        if all(n is not None for n in metrics):
+            summary["complete_count"] += 1
+        reads, impressions, comments = (n or 0 for n in metrics)
+        if row.get("published_title"):
+            row["title"] = row["published_title"]
+        summary["max_reads"] = max(summary["max_reads"], reads)
+        summary["max_impressions"] = max(summary["max_impressions"], impressions)
+        summary["max_comments"] = max(summary["max_comments"], comments)
 
-    with csv_path.open("r", encoding="utf-8", newline="") as f:
-        for row in csv.DictReader(f):
-            if (row.get("date") or "").strip() != date_str:
-                continue
-            summary["total_rows"] += 1
-            if (row.get("published_to_toutiao") or "").strip().lower() in ("yes", "true", "1", "是", "已发布"):
-                summary["published_count"] += 1
-            reads = _parse_int_metric(row.get("reads", ""))
-            impressions = _parse_int_metric(row.get("impressions", ""))
-            comments = _parse_int_metric(row.get("comments", ""))
-            if reads > 0 or impressions > 0 or comments > 0:
-                summary["measured_count"] += 1
-            summary["max_reads"] = max(summary["max_reads"], reads)
-            summary["max_impressions"] = max(summary["max_impressions"], impressions)
-            summary["max_comments"] = max(summary["max_comments"], comments)
-
-            score = reads * 5 + impressions + comments * 200
-            if reads >= VIRAL_MIN_READS or impressions >= VIRAL_MIN_IMPRESSIONS or comments >= VIRAL_MIN_COMMENTS:
-                if score > best_viral_score:
-                    best_viral_score = score
-                    best_viral = dict(row)
-            elif reads >= RISING_MIN_READS or impressions >= RISING_MIN_IMPRESSIONS or comments >= RISING_MIN_COMMENTS:
-                if score > best_rising_score:
-                    best_rising_score = score
-                    best_rising = dict(row)
+        score = reads * 5 + impressions + comments * 200
+        if reads >= VIRAL_MIN_READS or impressions >= VIRAL_MIN_IMPRESSIONS or comments >= VIRAL_MIN_COMMENTS:
+            if score > best_viral_score:
+                best_viral_score = score
+                best_viral = dict(row)
+        elif reads >= RISING_MIN_READS or impressions >= RISING_MIN_IMPRESSIONS or comments >= RISING_MIN_COMMENTS:
+            if score > best_rising_score:
+                best_rising_score = score
+                best_rising = dict(row)
 
     summary["viral_hit"] = best_viral
     summary["rising_hit"] = best_rising

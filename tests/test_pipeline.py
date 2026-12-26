@@ -274,19 +274,43 @@ class TestToutiaoCloudAgent(unittest.TestCase):
             "去年巨亏885亿，万科优等生神话破了",
             "全国出生人口排名出炉",
         ])
-        # Low-CTR consumer trivia must be dropped when >= 6 strong candidates exist
-        self.assertNotIn("龙利鱼拼接肉4招识破假主料", titles)
-        self.assertNotIn("299和2999的羽绒服差在哪？拆开吊牌", titles)
+        self.assertIn("龙利鱼拼接肉4招识破假主料", titles[:6])
+        self.assertIn("龙利鱼拼接肉4招识破假主料", titles)
+        self.assertIn("299和2999的羽绒服差在哪？拆开吊牌", titles)
 
     def test_load_finance_bank_items(self) -> None:
-        stock_items = load_finance_bank_items(track="stock", mode="long")
-        hot_items = load_finance_bank_items(track="hot", mode="flash")
-        ai_items = load_finance_bank_items(track="ai", mode="long")
-        self.assertGreaterEqual(len(stock_items), 10)
-        self.assertGreaterEqual(len(hot_items), 10)
-        self.assertEqual(ai_items, [])
-        self.assertIn("已核验公开硬数据", stock_items[0].full_text)
-        self.assertIn("建议必配3图", stock_items[0].full_text)
+        import tempfile, json
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bank.json"
+            topic = dict(track="stock", topic="test", status="ready", verified_facts=["x"])
+            def load():
+                path.write_text(json.dumps({"topics": [topic]}))
+                return load_finance_bank_items("stock", bank_path=path)
+            self.assertFalse(load())
+            topic.update(status="verified", verified_at="2026-12-26")
+            self.assertFalse(load())
+            topic["source_url"] = "https://example.com/report"
+            self.assertEqual(load()[0].url, topic["source_url"])
+
+    def test_missing_zero_and_cross_month(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "2026-11.csv"
+            def check(rows):
+                path.write_text("date,published_at,toutiao_content_id,published_to_toutiao,reads,impressions,comments\n" + rows)
+                return update_sprint_mode("2026-12-01", now_hour_bjt=17, metrics_dir=root,
+                                          sprint_path=root/"state.json", log_dir=root)
+            prefix = "2026-11-30,2026-11-30T18:00:00Z,abc,"
+            self.assertFalse(check(prefix+"no,99999,99999,60")["sprint_active"])
+            self.assertFalse(check(prefix+"yes,,,")["sprint_active"])
+            self.assertFalse(check(prefix+"yes,0,22,")["sprint_active"])
+            st = check((prefix+"yes,0,0,0\n")*2)
+            self.assertEqual(st["hourly_snapshot"]["measured_count"], 1)
+            self.assertTrue(st["sprint_active"])
+            self.assertFalse(check(prefix+"yes,,,")["sprint_active"])
 
     def test_track_schedule_inference(self) -> None:
         # 24 long slots = 14 hot + 8 stock + 2 ai (2026-12-26 real-CTR pivot)
@@ -357,9 +381,9 @@ class TestToutiaoCloudAgent(unittest.TestCase):
             metrics_dir.mkdir(parents=True, exist_ok=True)
             csv_path = metrics_dir / "2026-12.csv"
             with csv_path.open("w", encoding="utf-8", newline="") as f:
-                w = csv.DictWriter(f, fieldnames=["issue_number", "date", "title", "impressions", "reads", "comments"])
+                w = csv.DictWriter(f, fieldnames=["issue_number", "date", "title", "published_to_toutiao", "impressions", "reads", "comments"])
                 w.writeheader()
-                w.writerow({"issue_number": "40", "date": "2026-12-26", "title": "隆基复盘", "impressions": "68000", "reads": "14200", "comments": "95"})
+                w.writerow({"issue_number": "40", "date": "2026-12-26", "title": "隆基复盘", "published_to_toutiao": "yes", "impressions": "68000", "reads": "14200", "comments": "95"})
             hit = check_day_viral_hit("2026-12-26", metrics_dir=metrics_dir)
             self.assertIsNotNone(hit)
             self.assertEqual(hit["issue_number"], "40")

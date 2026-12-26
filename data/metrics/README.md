@@ -29,3 +29,8 @@
 | `shares` | Muse | 转发数 |
 | `review_notes` | Muse/复盘 | 爆款/扑街原因一句话复盘 |
 | `updated_by` | Muse | 最近更新来源与时间（如 `muse:2026-12-27`） |
+
+### 七天复盘
+Muse 按 toutiao_content_id 关联平台作品，保留原 Issue。published_at、measured_at 使用带时区时间，published_title 填发布标题。缺失留空，后台真实零填 0。旧行未填发布时间时暂按稿件日期汇总。确认发布且阅读、展现、评论都回填后才能据此自动加量。单项达到阈值仍可提醒。手动冲刺单列。
+
+../research 中 accounts 为待核对标账号，cases 为首批本号对照快照，events 为带来源的事件索引，directions 引用长期库 finance_topic_bank.json 的编号。仅作研究。原库 verified_facts 属候选材料，核对原文后填写 source_url、verified_at 并改 status 为 verified 才进入生产。复盘按同体裁、相同发布时长对比，记录每轮变更。受众锁定、连发降权、配图及置顶评论效果均待验证。低展现零阅读不足以淘汰方向，七天内每方向争取复测三至四轮。

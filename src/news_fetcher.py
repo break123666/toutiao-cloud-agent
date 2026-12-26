@@ -123,7 +123,12 @@ def load_finance_bank_items(
     for row in rows:
         if not isinstance(row, dict):
             continue
-        if row.get("status") == "archived":
+        if row.get("status") != "verified" or not row.get("verified_at"):
+            continue
+        source = urllib.parse.urlparse(str(row.get("source_url") or ""))
+        if source.scheme not in ("https", "http") or not source.hostname or source.path.startswith("/search"):
+            continue
+        if not row.get("verified_facts"):
             continue
         if row.get("track") != track:
             continue
@@ -159,13 +164,13 @@ def load_finance_bank_items(
             full_lines.append(f"【建议作者置顶神评】{pinned}")
         full_lines.append(f"【公开核验信源】{source_hint}")
 
-        search_q = urllib.parse.quote(f"{entity} {topic}"[:40])
+
         items.append(
             NewsItem(
                 source=f"财经爆款储备库({topic_id})",
                 title=f"{entity}：{hook_title}" if entity and entity not in hook_title else hook_title,
-                url=f"https://www.toutiao.com/search/?keyword={search_q}",
-                published=str(payload.get("updated_at") or "储备库"),
+                url=row["source_url"],
+                published=str(row.get("published_at") or "日期待确认"),
                 summary=f"{topic}｜{angle}"[:280],
                 full_text="\n".join(full_lines),
             )
@@ -193,10 +198,11 @@ def prioritize_and_filter_items(items: list[NewsItem], track: str) -> list[NewsI
         else:
             neutral.append(item)
 
-    # Keep demoted trivia only as last-resort fallback if strong candidates are scarce
+    # Reserve a place in the first six enrichment candidates without adding a model call.
     ordered = boosted + neutral
-    if len(ordered) < 6:
-        ordered.extend(demoted)
+    if demoted:
+        ordered.insert(min(5, len(ordered)), demoted[0])
+        ordered.extend(demoted[1:])
     return ordered
 
 
