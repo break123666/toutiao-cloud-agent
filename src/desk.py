@@ -31,21 +31,72 @@ def plan(now):
     due=[t for t,*_ in SLOTS if 0<=minute-mins(t)<75]
     return batches,due
 
+TRUSTED_DIRECT_HOSTS={
+    'finance.sina.com.cn','news.sina.com.cn','tech.sina.com.cn',
+    'www.thepaper.cn','wallstreetcn.com','www.chinanews.com.cn','www.jiemian.com',
+}
+ENTERTAINMENT_NOISE=('明星','综艺','恋情','官宣结婚','剧宣','演唱会','红毯','粉丝','票房','NBA','电竞','演员','网红离婚','热播剧')
+
+def _is_hot_board_hit(title, hot_titles):
+    clean=re.sub(r'[^\w\u4e00-\u9fff]+','',title or '')
+    if len(clean)<4:
+        return False
+    for ht in hot_titles:
+        hc=re.sub(r'[^\w\u4e00-\u9fff]+','',ht or '')
+        if len(hc)<4:
+            continue
+        # Match on shared 3+ Chinese char core tokens (entity/event overlap)
+        chunks={hc[i:i+3] for i in range(0,len(hc)-2)}
+        if sum(1 for c in chunks if c in clean)>=2:
+            return True
+    return False
+
 def sources(ledger):
     pool=filter_fresh_news(fetch_news('hot',mode='long'),ledger)
-    direct=[i for i in pool if urlsplit(i.url).hostname in
-            {'finance.sina.com.cn','www.thepaper.cn','wallstreetcn.com'} and i.url.startswith('https://')]
+    hot_titles=[
+        i.title for i in pool
+        if i.source in ('今日头条热榜','百度实时热搜')
+        and not any(bad in i.title for bad in ENTERTAINMENT_NOISE)
+    ]
+    direct=[
+        i for i in pool
+        if urlsplit(i.url).hostname in TRUSTED_DIRECT_HOSTS
+        and i.url.startswith('https://')
+        and not any(bad in i.title for bad in ENTERTAINMENT_NOISE)
+    ]
     def read(i):
         i.full_text=i.full_text or fetch_article_full_text(i.url,timeout=6,max_chars=1700)
         return i
-    with ThreadPoolExecutor(6) as ex:
-        items=[i for i in ex.map(read,direct[:27]) if len(i.full_text or i.summary or '')>=175]
-        items.sort(key=lambda i:len(i.full_text or i.summary),reverse=True)
-        items=items[:12]
+    with ThreadPoolExecutor(8) as ex:
+        items=[i for i in ex.map(read,direct[:36]) if len(i.full_text or i.summary or '')>=175]
+        # Boost full-text articles that overlap live Toutiao/Baidu hot boards (non-entertainment)
+        items.sort(key=lambda i:(1 if _is_hot_board_hit(i.title,hot_titles) else 0, len(i.full_text or i.summary)),reverse=True)
+        # Keep diverse multi-source coverage (cap 5 per hostname inside top 14)
+        picked=[]
+        host_cnt={}
+        for it in items:
+            h=urlsplit(it.url).hostname or ''
+            if host_cnt.get(h,0)>=5:
+                continue
+            host_cnt[h]=host_cnt.get(h,0)+1
+            picked.append(it)
+            if len(picked)>=14:
+                break
+        if len(picked)<14:
+            for it in items:
+                if it not in picked:
+                    picked.append(it)
+                    if len(picked)>=14:
+                        break
+        items=picked
         parallels=list(ex.map(lambda i:fetch_cross_source_coverage(i.title,limit=2),items[:5])) + [[] for i in items[5:]]
-    return {str(k):dict(title=i.title,source=i.source,url=i.url,date=i.published,
-                       text=(i.full_text or i.summary)[:1600],related=parallels[k])
-            for k,i in enumerate(items)}
+    out={}
+    for k,i in enumerate(items):
+        hot_hit=_is_hot_board_hit(i.title,hot_titles)
+        src_label=f"热榜直连·{i.source}" if hot_hit else i.source
+        out[str(k)]=dict(title=i.title,source=src_label,url=i.url,date=i.published,
+                         text=(i.full_text or i.summary)[:1600],related=parallels[k])
+    return out
 
 def recent_stats(day):
     r=review(METRICS_DIR)

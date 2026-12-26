@@ -58,6 +58,9 @@ HOT_FEEDS: list[tuple[str, str]] = [
         "GoogleNews-国际热点-CN",
         "https://news.google.com/rss/headlines/section/topic/WORLD?hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
     ),
+    ("中新网-财经", "https://www.chinanews.com.cn/rss/finance.xml"),
+    ("中新网-社会", "https://www.chinanews.com.cn/rss/society.xml"),
+    ("界面新闻", "https://a.jiemian.com/index.php?m=article&a=rss"),
     ("36氪", "https://36kr.com/feed"),
 ]
 
@@ -568,10 +571,16 @@ def fetch_thepaper_hot(limit: int = 10, ai_only: bool = False, timeout: int = 8)
         return []
 
 
-def fetch_sina_finance_roll(limit: int = 10, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
+def fetch_sina_roll(
+    lid: int,
+    source_name: str,
+    limit: int = 10,
+    ai_only: bool = False,
+    timeout: int = 8,
+) -> list[NewsItem]:
     try:
         raw = _http_get_text(
-            f"https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid=2516&k=&num={limit}&page=1",
+            f"https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid={lid}&k=&num={limit}&page=1",
             timeout=timeout,
         )
         rows = ((json.loads(raw).get("result") or {}).get("data") or [])
@@ -586,13 +595,17 @@ def fetch_sina_finance_roll(limit: int = 10, ai_only: bool = False, timeout: int
                 continue
             if ai_only and not _matches_ai(f"{title} {intro}"):
                 continue
-            items.append(NewsItem(source="新浪财经7x24", title=title, url=url, published="实时快讯", summary=intro or title))
+            items.append(NewsItem(source=source_name, title=title, url=url, published="实时快讯", summary=intro or title))
             if len(items) >= limit:
                 break
         return items
     except Exception as exc:
-        print(f"[news_fetcher] skipped 新浪财经7x24: {exc}")
+        print(f"[news_fetcher] skipped {source_name}: {exc}")
         return []
+
+
+def fetch_sina_finance_roll(limit: int = 10, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
+    return fetch_sina_roll(2516, "新浪财经7x24", limit=limit, ai_only=ai_only, timeout=timeout)
 
 
 def fetch_wallstreetcn_lives(limit: int = 10, ai_only: bool = False, timeout: int = 8) -> list[NewsItem]:
@@ -642,15 +655,21 @@ def fetch_news(track: str, tavily_api_key: str = "", mode: str = "") -> list[New
     if bank_items:
         buckets.append(bank_items)
 
-    with ThreadPoolExecutor(max_workers=10) as pool:
+    with ThreadPoolExecutor(max_workers=12) as pool:
         f_toutiao = pool.submit(fetch_toutiao_hot, 12 if not ai_only else 6, ai_only)
         f_baidu = pool.submit(fetch_baidu_hot, 10 if not ai_only else 5, ai_only)
         f_thepaper = pool.submit(fetch_thepaper_hot, 10 if not ai_only else 5, ai_only)
         f_sina = pool.submit(fetch_sina_finance_roll, 12 if is_stock else (10 if not ai_only else 8), ai_only)
+        f_sina_all = pool.submit(fetch_sina_roll, 2509, "新浪实时滚屏", 10, ai_only) if not ai_only and not is_stock else None
+        f_sina_tech = pool.submit(fetch_sina_roll, 2515, "新浪科技消费", 8, ai_only) if not ai_only and not is_stock else None
         f_wscn = pool.submit(fetch_wallstreetcn_lives, 10 if is_stock else (8 if not ai_only else 6), ai_only)
         rss_futures = [(name, pool.submit(fetch_rss_feed, name, url, 8)) for name, url in feeds]
 
-        priority_futs = (f_sina, f_wscn, f_toutiao, f_baidu, f_thepaper) if is_stock else (f_toutiao, f_baidu, f_thepaper, f_sina, f_wscn)
+        priority_futs = (
+            (f_sina, f_wscn, f_toutiao, f_baidu, f_thepaper)
+            if is_stock
+            else tuple(f for f in (f_toutiao, f_baidu, f_thepaper, f_sina, f_sina_all, f_sina_tech, f_wscn) if f is not None)
+        )
         for fut in priority_futs:
             batch = fut.result()
             if batch:

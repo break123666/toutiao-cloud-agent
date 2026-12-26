@@ -56,3 +56,22 @@ class DeskTests(unittest.TestCase):
             root=Path(tmp)
             (root/'2026-12.csv').write_text("date,issue_number,published_to_toutiao,review_notes\n2026-12-30,1,yes,复测标题动词\n2026-12-30,2,yes,下次保留涨粉数\n2026-12-30,3,,下次改动\n")
             self.assertEqual(desk.review_notes("2027-01-01",root),[["","1","复测标题动词"]])
+
+    def test_sources_expanded_hosts_and_hot_board_boost(self):
+        from src.news_fetcher import NewsItem
+        mock_pool=[
+            NewsItem('今日头条热榜','居民医保家庭共济代缴新规','https://www.toutiao.com/trending/1/','',''),
+            NewsItem('今日头条热榜','某明星官宣恋情上热搜','https://www.toutiao.com/trending/2/','',''),
+            NewsItem('中新网-财经','国家医保局明确居民医保家庭共济代缴细则','https://www.chinanews.com.cn/cj/2026/12-26/1.shtml','','摘要','正文'*260),
+            NewsItem('界面新闻','普通商业快讯报道','https://www.jiemian.com/article/99.html','','摘要','正文'*400),
+            NewsItem('新浪娱乐','某明星综艺红毯生图曝光','https://news.sina.com.cn/s/2026/1.shtml','','摘要','正文'*400),
+        ]
+        with patch('src.desk.fetch_news',return_value=mock_pool), \
+             patch('src.desk.fetch_cross_source_coverage',return_value=[]):
+            res=desk.sources({'version':1,'entries':[]})
+        self.assertEqual(len(res),2)
+        # Hot-board matched ChinaNews item must be prioritized first and tagged 热榜直连
+        self.assertIn('热榜直连',res['0']['source'])
+        self.assertIn('家庭共济',res['0']['title'])
+        # Entertainment noise must be excluded
+        self.assertTrue(all('明星' not in v['title'] for v in res.values()))
