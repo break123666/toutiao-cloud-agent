@@ -1,18 +1,25 @@
 name: Cloud editorial desk
 on:
   workflow_dispatch:
+    inputs:
+      test_slot:
+        description: '只试稿，不发 Issue 或提交'
+        type: choice
+        options: ['1820','0900','0720','1020','1200','1420','1700','2000']
+        default: '1820'
 permissions:
   contents: read
 jobs:
-  check:
-    if: github.ref == 'refs/heads/main'
+  trial:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m src.cloud_review
+      - run: python3 -m src.cloud_desk
         env:
+          TEST_SLOT: ${{ inputs.test_slot }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           TOUTIAO_GEMINI_FREE: ${{ secrets.TOUTIAO_GEMINI_FREE }}
