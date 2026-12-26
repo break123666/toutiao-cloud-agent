@@ -317,7 +317,7 @@ class TestToutiaoCloudAgent(unittest.TestCase):
             self.assertEqual(blocked["trigger_source"], "auto_blocked_missing_or_partial_metrics")
 
     def test_track_schedule_inference(self) -> None:
-        # 24 long slots = 16 hot + 4 stock + 4 ai (7-day wide test across 12 directions)
+        # 24 long slots = 20 hot + 2 stock + 2 ai (~10% finance/stock wide-test ratio)
         ai_long_count = sum(
             1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "ai"
         )
@@ -327,15 +327,15 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         hot_long_count = sum(
             1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "hot"
         )
-        self.assertEqual(ai_long_count, 4)
-        self.assertEqual(stock_long_count, 4)
-        self.assertEqual(hot_long_count, 16)
+        self.assertEqual(ai_long_count, 2)
+        self.assertEqual(stock_long_count, 2)
+        self.assertEqual(hot_long_count, 20)
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 9, 30, tzinfo=BJT)), "stock")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 15, 0, tzinfo=BJT)), "stock")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 10, 0, tzinfo=BJT)), "ai")
+        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 14, 0, tzinfo=BJT)), "ai")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 19, 0, tzinfo=BJT)), "hot")
 
-        # 16 flash slots = 12 hot + 2 stock + 2 ai
+        # 16 flash slots = 12 hot + 2 stock + 2 ai (total stock = 4/40 = 10%)
         ai_flash_count = sum(
             1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "ai"
         )
