@@ -35,12 +35,19 @@ def stats(group):
                 可归因篇数=len(attributed),作品涨粉合计=n if attributed else None,
                 每千阅读涨粉=round(n*1000/denom,2) if denom else None)
 
+def pending(row):
+    status = row.get('published_to_toutiao', '').lower()
+    note = row.get('review_notes', '')
+    return (status in {'pending', 'reviewing', '审核中', '待审核'} or
+            note.startswith(('审核中', '待审核', '待审：', '待审 ')))
+
 def review(root, day=None):
     files = sorted(root.glob('????-??.csv'))
     if not files:
         raise SystemExit('未找到月表')
     rows = [r for f in files for r in load(f)]
-    pub = [r for r in rows if r.get('published_to_toutiao','').lower()=='yes']
+    waiting = [r for r in rows if pending(r)]
+    pub = [r for r in rows if r.get('published_to_toutiao','').lower()=='yes' and not pending(r)]
     obs = [r for f in sorted((root/'observations').glob('*.csv')) for r in load(f)]
     ids = Counter(r.get('toutiao_content_id') for r in pub if r.get('toutiao_content_id'))
     clean = [r for r in pub if not r.get('toutiao_content_id') or ids[r['toutiao_content_id']]==1]
@@ -48,8 +55,14 @@ def review(root, day=None):
     for r in obs:
         if r.get('toutiao_content_id'):
             history[r['toutiao_content_id']].append(r)
+    ready_ids = {r['toutiao_content_id'] for r in clean
+                 if r.get('toutiao_content_id') and dt(r.get('published_at'))}
     fields = 'published_title toutiao_content_id structure_type cover_type'.split()
-    out=dict(月表行=len(rows),标记发布=len(pub),缺发布状态=sum(not r.get('published_to_toutiao') for r in rows),
+    out=dict(月表行=len(rows),标记发布=len(pub),待核审核状态=len(waiting),
+             缺发布状态=sum(not r.get('published_to_toutiao') and not pending(r) for r in rows),
+             观测作品数=len(history),未匹配观测作品数=len(history.keys()-ids.keys()),
+             已匹配但时间或ID待核=len((history.keys() & ids.keys())-ready_ids),
+             缺作品ID=sum(not r.get('toutiao_content_id') for r in pub),
              重复作品ID数_待排查=sum(q>1 for q in ids.values()),发布行非空={k:sum(bool(r.get(k)) for r in pub) for k in fields},
              精确发布及采集时间=sum(bool(dt(r.get('published_at')) and dt(r.get('measured_at'))) for r in pub),
              按已知发布日期=dict(Counter(r.get('published_at','')[:10] or '未知' for r in pub)),
