@@ -7,9 +7,9 @@
   "winner_issue": "",
   "rising_title": "",
   "rising_issue": "",
-  "strategy_bucket": "lingering_hot",
-  "strategy_name": "B·余温热点换切角（3-15天未散大事件）",
-  "strategy_guidance": "挑选最近 3-15 天全网仍在吵、情绪没散的大热点，避开已经被写烂的正面通稿，专切一个被忽略的细分群体或隐藏账本。",
+  "strategy_bucket": "evergreen_pain",
+  "strategy_name": "C·常青民生老痛点（不靠新闻随时打）",
+  "strategy_guidance": "直击 30-55 岁常青贴身痛点（物业车位、医保社保养老账、油电保费5年账、商超消费溢价、中年照护与实体职场），靠实账与强立场拉爆评论。",
   "hourly_snapshot": {
     "checked_hour_bjt": 15,
     "total_rows": 18,
@@ -22,5 +22,5 @@
     "coverage": "partial"
   },
   "reason": "手动冲刺，完整回填 1/2，不据此判断当日表现。",
-  "updated_at": "2026-12-26T15:02:01+08:00"
+  "updated_at": "2026-12-26T15:02:28+08:00"
 }
