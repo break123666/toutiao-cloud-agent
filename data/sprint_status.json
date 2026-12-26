@@ -7,18 +7,18 @@
   "winner_issue": "",
   "rising_title": "",
   "rising_issue": "",
-  "strategy_bucket": "evergreen_pain",
-  "strategy_name": "C·常青民生老痛点（不靠新闻随时打）",
-  "strategy_guidance": "直击 30-55 岁常青贴身痛点（物业车位、医保社保养老账、油电保费5年账、商超消费溢价、中年照护与实体职场），靠实账与强立场拉爆评论。",
+  "strategy_bucket": "fallen_bluechip",
+  "strategy_name": "D·昔日大牛股跌落神坛（强反差复盘）",
+  "strategy_guidance": "专攻人人听过的昔日超级白马股/行业茅：峰值市值 vs 现值、巅峰股价 vs 现价、财报变脸与商业护城河崩塌的硬核复盘（严禁荐股/预测点位/买卖建议）。",
   "hourly_snapshot": {
     "checked_hour_bjt": 14,
-    "total_rows": 15,
+    "total_rows": 16,
     "published_count": 0,
     "measured_count": 0,
     "max_reads": 0,
     "max_impressions": 0,
     "max_comments": 0
   },
-  "reason": "14:00 每小时巡检仍未命中爆款（最高阅读=0 / 展现=0 / 评论=0），自动轮转至「C·常青民生老痛点（不靠新闻随时打）」冲刺加量（目标 52 篇，硬上限 60 篇）",
-  "updated_at": "2026-12-26T14:21:55+08:00"
+  "reason": "14:00 每小时巡检仍未命中爆款（最高阅读=0 / 展现=0 / 评论=0），自动轮转至「D·昔日大牛股跌落神坛（强反差复盘）」冲刺加量（目标 52 篇，硬上限 60 篇）",
+  "updated_at": "2026-12-26T14:26:52+08:00"
 }
