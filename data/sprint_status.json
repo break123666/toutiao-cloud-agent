@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-26",
+  "mode": "sprint",
+  "sprint_active": true,
+  "manual_sprint": true,
+  "winner_title": "",
+  "winner_issue": "",
+  "rising_title": "",
+  "rising_issue": "",
+  "hourly_snapshot": {
+    "checked_hour_bjt": 11,
+    "total_rows": 9,
+    "published_count": 0,
+    "measured_count": 0,
+    "max_reads": 0,
+    "max_impressions": 0,
+    "max_comments": 0
+  },
+  "reason": "11:00 用户实时反馈今日至今尚无爆款，提前启动高爆发冲刺加速模式；Muse 每小时回填命中爆款后自动转一鱼三吃",
+  "updated_at": "2026-12-26T11:00:24+08:00"
+}

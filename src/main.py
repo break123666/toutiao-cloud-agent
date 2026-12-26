@@ -193,14 +193,19 @@ def run(
     sprint_block = ""
     if sprint_status.get("mode") == "followup" and sprint_status.get("winner_title"):
         sprint_block = (
-            f"【🚀 16:00 爆款一鱼三吃追打模式已开启】今日已命中爆款苗头《{sprint_status['winner_title']}》，"
+            f"【🚀 每小时实时联动：一鱼三吃追打模式已开启】今日已命中爆款《{sprint_status['winner_title']}》，"
             f"请优先从不同切角、上下游关联群体或延展算账角度做高爆发追打（绝不重复复述原文），乘胜放大流量！\n\n"
         )
     elif sprint_status.get("sprint_active"):
         sprint_block = (
-            "【🔥 16:00 Muse 爆款冲刺模式已开启】今日截至下午 4 点尚无大爆款，本篇为晚间必出爆款冲锋稿！"
+            "【🔥 每小时实时联动：高爆发冲刺模式已开启】今日截至目前尚无爆款，本篇为必出爆款冲锋稿！"
             "请务必挑选最具强冲突、强数字反差与全民切身痛点的一手素材（优先昔日明星大牛股跌落神坛复盘或 0-3 小时刚爆的民生钱包大事件），"
             "把标题具体实体词、折叠线/前3句钩子和结尾递话筒做到极致！\n\n"
+        )
+    elif sprint_status.get("mode") == "rising" and sprint_status.get("rising_title"):
+        sprint_block = (
+            f"【📈 每小时实时联动：发现上升苗头】今日《{sprint_status['rising_title']}》数据正在抬头，"
+            f"可顺势关注同人群关心的相邻强痛点或换切角深化，加速冲破爆款线。\n\n"
         )
     user_prompt = (
         f"当前北京时间：{now_bjt.strftime('%Y年%m月%d日 %H:%M')}\n"

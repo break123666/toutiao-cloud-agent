@@ -25,6 +25,9 @@ LEDGER_HOT_LIMIT = 1500
 VIRAL_MIN_READS = 10000
 VIRAL_MIN_IMPRESSIONS = 50000
 VIRAL_MIN_COMMENTS = 50
+RISING_MIN_READS = 3000
+RISING_MIN_IMPRESSIONS = 15000
+RISING_MIN_COMMENTS = 15
 
 METRICS_FIELDNAMES: tuple[str, ...] = (
     "issue_number",
@@ -73,26 +76,62 @@ def _parse_int_metric(val: str) -> int:
     return int(cleaned) if cleaned else 0
 
 
-def check_day_viral_hit(date_str: str, metrics_dir: Path = METRICS_DIR) -> dict[str, Any] | None:
-    """Inspect Muse-populated data/metrics/YYYY-MM.csv for any viral hit on `date_str`."""
+def summarize_day_metrics(date_str: str, metrics_dir: Path = METRICS_DIR) -> dict[str, Any]:
+    """Summarize Muse-populated data/metrics/YYYY-MM.csv for `date_str` (hourly sync)."""
+    summary: dict[str, Any] = {
+        "date": date_str,
+        "total_rows": 0,
+        "published_count": 0,
+        "measured_count": 0,
+        "max_reads": 0,
+        "max_impressions": 0,
+        "max_comments": 0,
+        "viral_hit": None,
+        "rising_hit": None,
+    }
     csv_path = metrics_dir / f"{date_str[:7]}.csv"
     if not csv_path.exists():
-        return None
-    best_row: dict[str, Any] | None = None
-    best_score = -1
+        return summary
+
+    best_viral: dict[str, Any] | None = None
+    best_viral_score = -1
+    best_rising: dict[str, Any] | None = None
+    best_rising_score = -1
+
     with csv_path.open("r", encoding="utf-8", newline="") as f:
         for row in csv.DictReader(f):
             if (row.get("date") or "").strip() != date_str:
                 continue
+            summary["total_rows"] += 1
+            if (row.get("published_to_toutiao") or "").strip().lower() in ("yes", "true", "1", "是", "已发布"):
+                summary["published_count"] += 1
             reads = _parse_int_metric(row.get("reads", ""))
             impressions = _parse_int_metric(row.get("impressions", ""))
             comments = _parse_int_metric(row.get("comments", ""))
+            if reads > 0 or impressions > 0 or comments > 0:
+                summary["measured_count"] += 1
+            summary["max_reads"] = max(summary["max_reads"], reads)
+            summary["max_impressions"] = max(summary["max_impressions"], impressions)
+            summary["max_comments"] = max(summary["max_comments"], comments)
+
+            score = reads * 5 + impressions + comments * 200
             if reads >= VIRAL_MIN_READS or impressions >= VIRAL_MIN_IMPRESSIONS or comments >= VIRAL_MIN_COMMENTS:
-                score = reads * 5 + impressions + comments * 200
-                if score > best_score:
-                    best_score = score
-                    best_row = dict(row)
-    return best_row
+                if score > best_viral_score:
+                    best_viral_score = score
+                    best_viral = dict(row)
+            elif reads >= RISING_MIN_READS or impressions >= RISING_MIN_IMPRESSIONS or comments >= RISING_MIN_COMMENTS:
+                if score > best_rising_score:
+                    best_rising_score = score
+                    best_rising = dict(row)
+
+    summary["viral_hit"] = best_viral
+    summary["rising_hit"] = best_rising
+    return summary
+
+
+def check_day_viral_hit(date_str: str, metrics_dir: Path = METRICS_DIR) -> dict[str, Any] | None:
+    """Inspect Muse-populated data/metrics/YYYY-MM.csv for any viral hit on `date_str`."""
+    return summarize_day_metrics(date_str, metrics_dir=metrics_dir).get("viral_hit")
 
 
 def load_sprint_status(date_str: str, path: Path = SPRINT_STATUS_PATH) -> dict[str, Any]:
@@ -100,8 +139,11 @@ def load_sprint_status(date_str: str, path: Path = SPRINT_STATUS_PATH) -> dict[s
         "date": date_str,
         "mode": "normal",
         "sprint_active": False,
+        "manual_sprint": False,
         "winner_title": "",
         "winner_issue": "",
+        "rising_title": "",
+        "rising_issue": "",
         "reason": "",
     }
     if not path.exists():

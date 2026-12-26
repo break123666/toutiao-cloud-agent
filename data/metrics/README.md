@@ -4,7 +4,7 @@
 
 ## 协作分工
 - **写稿流水线（本机 + 云端）**：每发布 1 篇新稿，自动在对应月份 CSV 中追加一行元数据（`issue_number` 至 `issue_url`），**右侧成绩列一律留空**；若同一篇文章后续改稿同步元数据，代码**严禁覆盖**右侧已回填的成绩数据。
-- **Muse / 主控台复盘**：定期从今日头条后台读取各篇真实数据，按 `issue_number`（或 `title` / `output_file`）匹配并回填右侧成绩列。
+- **Muse / 主控台复盘**：**每小时**从今日头条后台读取各篇最新真实数据，按 `issue_number`（或 `title` / `output_file`）匹配并回填右侧成绩列；每次推送 `data/metrics/YYYY-MM.csv` 到 GitHub `main` 分支后，云端 `Hourly Muse Viral Sync & Sprint Booster` 会在几秒内自动重算 `data/sprint_status.json`（同时每小时 `:05` 定时兜底巡检），实现小时级实时联动。
 
 ## 字段定义
 | 列名 | 维护方 | 说明 |

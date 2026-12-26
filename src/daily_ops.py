@@ -17,8 +17,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from .config import LEDGER_PATH, POSTS_DIR, ROOT_DIR, SPRINT_STATUS_PATH, load_config
-from .dedup import check_day_viral_hit, load_ledger, post_day_dir, save_sprint_status
+from .config import LEDGER_PATH, METRICS_DIR, POSTS_DIR, ROOT_DIR, SPRINT_STATUS_PATH, load_config
+from .dedup import load_ledger, load_sprint_status, post_day_dir, save_sprint_status, summarize_day_metrics
 from .github_publisher import create_github_issue
 
 BJT = timezone(timedelta(hours=8))
@@ -150,60 +150,131 @@ def update_sprint_mode(
     winner_title: str = "",
     reason: str = "",
     push_git: bool = False,
+    now_hour_bjt: int | None = None,
+    metrics_dir: Path = METRICS_DIR,
+    sprint_path: Path = SPRINT_STATUS_PATH,
 ) -> dict[str, Any]:
+    now_bjt = datetime.now(BJT)
+    hour_bjt = now_bjt.hour if now_hour_bjt is None else now_hour_bjt
+    prev = load_sprint_status(date_str, path=sprint_path)
+    summary = summarize_day_metrics(date_str, metrics_dir=metrics_dir)
+    snapshot = {
+        "checked_hour_bjt": hour_bjt,
+        "total_rows": summary["total_rows"],
+        "published_count": summary["published_count"],
+        "measured_count": summary["measured_count"],
+        "max_reads": summary["max_reads"],
+        "max_impressions": summary["max_impressions"],
+        "max_comments": summary["max_comments"],
+    }
+
     if force_mode == "sprint":
         status = {
             "date": date_str,
             "mode": "sprint",
             "sprint_active": True,
+            "manual_sprint": True,
             "winner_title": "",
             "winner_issue": "",
-            "reason": reason or "16:00 Muse 警戒线：今日尚无爆款，启动晚间高爆发冲刺加速模式",
-            "updated_at": datetime.now(BJT).isoformat(timespec="seconds"),
+            "rising_title": str((summary.get("rising_hit") or {}).get("title") or "").strip(),
+            "rising_issue": str((summary.get("rising_hit") or {}).get("issue_number") or "").strip(),
+            "hourly_snapshot": snapshot,
+            "reason": reason or f"{hour_bjt:02d}:00 实时联动：今日尚无爆款，提前启动高爆发冲刺加速模式",
+            "updated_at": now_bjt.isoformat(timespec="seconds"),
         }
     elif force_mode == "followup":
         status = {
             "date": date_str,
             "mode": "followup",
             "sprint_active": True,
+            "manual_sprint": False,
             "winner_title": winner_title.strip(),
             "winner_issue": "",
-            "reason": reason or f"16:00 发现爆款苗头《{winner_title.strip()}》，启动晚间一鱼三吃追打模式",
-            "updated_at": datetime.now(BJT).isoformat(timespec="seconds"),
+            "rising_title": "",
+            "rising_issue": "",
+            "hourly_snapshot": snapshot,
+            "reason": reason or f"{hour_bjt:02d}:00 实时联动发现爆款《{winner_title.strip()}》，启动一鱼三吃追打模式",
+            "updated_at": now_bjt.isoformat(timespec="seconds"),
         }
     else:
-        hit = check_day_viral_hit(date_str)
+        hit = summary.get("viral_hit")
+        rising = summary.get("rising_hit")
         if hit:
             status = {
                 "date": date_str,
                 "mode": "followup",
                 "sprint_active": True,
+                "manual_sprint": False,
                 "winner_title": str(hit.get("title") or "").strip(),
                 "winner_issue": str(hit.get("issue_number") or "").strip(),
+                "rising_title": "",
+                "rising_issue": "",
+                "hourly_snapshot": snapshot,
                 "reason": (
-                    f"16:00 体检命中爆款 #{hit.get('issue_number', '')}《{hit.get('title', '')}》"
-                    f"（阅读={hit.get('reads') or '-'} / 展现={hit.get('impressions') or '-'} / 评论={hit.get('comments') or '-'}），启动一鱼三吃追打"
+                    f"{hour_bjt:02d}:00 每小时巡检命中爆款 #{hit.get('issue_number', '')}《{hit.get('title', '')}》"
+                    f"（阅读={hit.get('reads') or '-'} / 展现={hit.get('impressions') or '-'} / 评论={hit.get('comments') or '-'}），自动转入一鱼三吃追打"
                 ),
-                "updated_at": datetime.now(BJT).isoformat(timespec="seconds"),
+                "updated_at": now_bjt.isoformat(timespec="seconds"),
             }
-        else:
+        elif hour_bjt >= 16 or prev.get("manual_sprint") or prev.get("mode") == "sprint":
             status = {
                 "date": date_str,
                 "mode": "sprint",
                 "sprint_active": True,
+                "manual_sprint": bool(prev.get("manual_sprint")),
                 "winner_title": "",
                 "winner_issue": "",
-                "reason": "16:00 体检未检测到当日爆款，自动开启晚间冲刺加速模式（配额放宽至 52 篇，硬上限 60 篇）",
-                "updated_at": datetime.now(BJT).isoformat(timespec="seconds"),
+                "rising_title": str((rising or {}).get("title") or "").strip(),
+                "rising_issue": str((rising or {}).get("issue_number") or "").strip(),
+                "hourly_snapshot": snapshot,
+                "reason": (
+                    f"{hour_bjt:02d}:00 每小时巡检仍未命中爆款（当前最高阅读={snapshot['max_reads']} / 展现={snapshot['max_impressions']} / 评论={snapshot['max_comments']}），"
+                    "保持高爆发冲刺加速模式（目标 52 篇，硬上限 60 篇）"
+                ),
+                "updated_at": now_bjt.isoformat(timespec="seconds"),
+            }
+        elif rising:
+            status = {
+                "date": date_str,
+                "mode": "rising",
+                "sprint_active": False,
+                "manual_sprint": False,
+                "winner_title": "",
+                "winner_issue": "",
+                "rising_title": str(rising.get("title") or "").strip(),
+                "rising_issue": str(rising.get("issue_number") or "").strip(),
+                "hourly_snapshot": snapshot,
+                "reason": (
+                    f"{hour_bjt:02d}:00 每小时巡检发现上升苗头 #{rising.get('issue_number', '')}《{rising.get('title', '')}》"
+                    f"（阅读={rising.get('reads') or '-'} / 展现={rising.get('impressions') or '-'}），持续盯盘待冲破爆款线"
+                ),
+                "updated_at": now_bjt.isoformat(timespec="seconds"),
+            }
+        else:
+            status = {
+                "date": date_str,
+                "mode": "watch",
+                "sprint_active": False,
+                "manual_sprint": False,
+                "winner_title": "",
+                "winner_issue": "",
+                "rising_title": "",
+                "rising_issue": "",
+                "hourly_snapshot": snapshot,
+                "reason": (
+                    f"{hour_bjt:02d}:00 每小时巡检完成（已回填 {snapshot['measured_count']} 篇，最高阅读={snapshot['max_reads']}），"
+                    "尚无爆款，继续每小时跟踪，16:00 仍无爆款自动开启冲刺"
+                ),
+                "updated_at": now_bjt.isoformat(timespec="seconds"),
             }
 
-    path = save_sprint_status(status, path=SPRINT_STATUS_PATH)
+    path = save_sprint_status(status, path=sprint_path)
     print(f"[daily_ops] sprint status -> {status['mode']} ({status['reason']})")
     if push_git:
         rel = str(path.relative_to(ROOT_DIR))
         for cmd in (
             ["git", "add", rel],
-            ["git", "commit", "-m", f"chore: set viral sprint mode ({status['mode']}) for {date_str}"],
+            ["git", "commit", "-m", f"chore: hourly viral sync ({status['mode']}) for {date_str}"],
             ["git", "pull", "--rebase", "origin", "main"],
             ["git", "push", "origin", "main"],
         ):

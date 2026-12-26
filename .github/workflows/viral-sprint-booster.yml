@@ -1,11 +1,16 @@
-name: 16:00 Muse Viral Check & Evening Sprint Booster
+name: Hourly Muse Viral Sync & Sprint Booster
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/metrics/*.csv'
   schedule:
-    # 1) 每天北京时间 16:05 (UTC 08:05)：自动核查 data/metrics/YYYY-MM.csv 当日是否已有爆款
-    #    - 尚无爆款 -> 自动开启当日冲刺模式（配额 40->52，硬上限 60），后续晚间加密加写高爆发稿
-    #    - 已有爆款 -> 自动开启一鱼三吃追打模式
-    - cron: '5 8 * * *'
+    # 1) 每小时实时联动：北京时间 09:05–21:05 每小时巡检 data/metrics/YYYY-MM.csv（UTC 01..13 的 :05）
+    #    - 任意整点命中爆款 -> 立刻自动切换 followup（一鱼三吃追打）
+    #    - 16:00 前未爆 -> watch/rising 盯盘（若已手动开启冲刺则保持 sprint 不降级）
+    #    - 16:00 及以后仍无爆款 -> 自动开启 sprint 冲刺加速（目标 40->52，硬上限 60）
+    - cron: '5 1,2,3,4,5,6,7,8,9,10,11,12,13 * * *'
     # 2) 晚间冲刺加密加场（仅当 sprint_active=true 时真正出稿，否则 0 消耗自动跳过）：
     #    - 冲刺长文：BJT 17:50, 19:50, 21:15, 21:45 (UTC 09:50, 11:50, 13:15, 13:45)
     #    - 冲刺微头条：BJT 16:50, 18:50, 20:50, 21:50 (UTC 08:50, 10:50, 12:50, 13:50)
@@ -65,7 +70,9 @@ jobs:
           FALLBACK_LLM_MODEL: ${{ secrets.FALLBACK_LLM_MODEL }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "push" ]; then
+            python -m src.daily_ops --check-viral-sprint
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             ACT="${{ github.event.inputs.action }}"
             if [ "$ACT" = "trigger_sprint" ]; then
               python -m src.daily_ops --trigger-sprint
@@ -81,7 +88,7 @@ jobs:
           else
             CRON="${{ github.event.schedule }}"
             UTC_H=$(date -u +%H)
-            if [ "$CRON" = "5 8 * * *" ]; then
+            if [ "$CRON" = "5 1,2,3,4,5,6,7,8,9,10,11,12,13 * * *" ]; then
               python -m src.daily_ops --check-viral-sprint
             elif [ "$CRON" = "15,45 13 * * *" ] || [ "$UTC_H" = "09" ] || [ "$UTC_H" = "11" ]; then
               python -m src.main --mode long --track auto --sprint-only --skip-if-slot-done

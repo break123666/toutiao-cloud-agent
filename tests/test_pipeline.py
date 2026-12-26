@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from src.config import LLMProvider
-from src.daily_ops import build_daily_digest_markdown
+from src.daily_ops import build_daily_digest_markdown, update_sprint_mode
 from src.dedup import (
     DAILY_HARD_CAP,
     DAILY_TARGET_TOTAL,
@@ -325,6 +325,61 @@ class TestToutiaoCloudAgent(unittest.TestCase):
             hit = check_day_viral_hit("2026-12-26", metrics_dir=metrics_dir)
             self.assertIsNotNone(hit)
             self.assertEqual(hit["issue_number"], "40")
+
+    def test_hourly_muse_sync_state_machine(self) -> None:
+        import csv
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            metrics_dir = root / "metrics"
+            metrics_dir.mkdir(parents=True, exist_ok=True)
+            sprint_file = root / "sprint_status.json"
+            csv_path = metrics_dir / "2026-12.csv"
+
+            def write_rows(rows: list[dict[str, str]]) -> None:
+                with csv_path.open("w", encoding="utf-8", newline="") as f:
+                    w = csv.DictWriter(
+                        f,
+                        fieldnames=["issue_number", "date", "title", "published_to_toutiao", "impressions", "reads", "comments"],
+                    )
+                    w.writeheader()
+                    w.writerows(rows)
+
+            # 1) 11:00 no metrics yet -> watch (not sprint)
+            write_rows([{"issue_number": "40", "date": "2026-12-26", "title": "隆基复盘", "published_to_toutiao": "yes", "impressions": "1200", "reads": "180", "comments": "2"}])
+            st = update_sprint_mode("2026-12-26", now_hour_bjt=11, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            self.assertEqual(st["mode"], "watch")
+            self.assertFalse(st["sprint_active"])
+
+            # 2) 13:00 rising signal -> rising
+            write_rows([{"issue_number": "40", "date": "2026-12-26", "title": "隆基复盘", "published_to_toutiao": "yes", "impressions": "22000", "reads": "4200", "comments": "18"}])
+            st = update_sprint_mode("2026-12-26", now_hour_bjt=13, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            self.assertEqual(st["mode"], "rising")
+            self.assertEqual(st["rising_issue"], "40")
+            self.assertFalse(st["sprint_active"])
+
+            # 3) Manual sprint triggered early -> preserved on next hourly check before 16:00
+            st = update_sprint_mode("2026-12-26", force_mode="sprint", now_hour_bjt=14, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            self.assertEqual(st["mode"], "sprint")
+            self.assertTrue(st["sprint_active"])
+            st = update_sprint_mode("2026-12-26", now_hour_bjt=15, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            self.assertEqual(st["mode"], "sprint")
+            self.assertTrue(st["sprint_active"])
+
+            # 4) 16:00 without viral hit -> auto sprint even from clean state
+            sprint_file.unlink()
+            st = update_sprint_mode("2026-12-26", now_hour_bjt=16, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            self.assertEqual(st["mode"], "sprint")
+            self.assertTrue(st["sprint_active"])
+
+            # 5) Viral hit logged by Muse at ANY hour -> flips immediately to followup
+            write_rows([{"issue_number": "40", "date": "2026-12-26", "title": "隆基复盘", "published_to_toutiao": "yes", "impressions": "78000", "reads": "14800", "comments": "88"}])
+            st = update_sprint_mode("2026-12-26", now_hour_bjt=12, metrics_dir=metrics_dir, sprint_path=sprint_file)
+            self.assertEqual(st["mode"], "followup")
+            self.assertTrue(st["sprint_active"])
+            self.assertEqual(st["winner_issue"], "40")
 
     def test_build_daily_digest_markdown(self) -> None:
         ledger = {
