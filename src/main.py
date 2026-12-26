@@ -7,7 +7,12 @@ from pathlib import Path
 
 from .config import LEDGER_PATH, PLAYBOOK_PATH, POSTS_DIR, PROMPTS_DIR, ROOT_DIR, load_config
 from .dedup import (
+    DAILY_FLASH_TARGET,
+    DAILY_HARD_CAP,
+    DAILY_LONG_TARGET,
+    DAILY_TARGET_TOTAL,
     compute_slot_id,
+    count_day_entries,
     filter_fresh_news,
     is_slot_done,
     load_ledger,
@@ -15,7 +20,7 @@ from .dedup import (
     record_entry,
     save_ledger,
 )
-from .github_publisher import create_github_issue, format_post_markdown
+from .github_publisher import create_github_issue, format_post_markdown, sanitize_flash_body
 from .llm_client import generate_structured_json
 from .news_fetcher import NewsItem, enrich_top_candidates, fetch_news
 
@@ -23,19 +28,19 @@ BJT = timezone(timedelta(hours=8))
 
 
 def infer_long_track(now_bjt: datetime) -> str:
-    # 每日 20 篇长文（07:00–22:00 共 16 个整点 + 08:30/12:30/18:30/20:30 四个高峰半点）：
-    # 15 篇/天 -> hot（财经民生、钱包税改、物业车位、汽车与消费洗牌、商业大事件）
-    # 5 篇/天  -> ai （10:00, 14:00, 16:00, 19:00, 21:00：泛大众 AI 科技——巨头博弈/饭碗冲击/消费级硬突破）
-    if now_bjt.hour in (10, 14, 16, 19, 21) and now_bjt.minute < 28:
+    # 每日 16 篇长文（07:00–22:00 整点，每小时 1 篇，取消半点加塞）：
+    # 12 篇/天 -> hot（财经民生、钱包税改、物业车位、汽车与消费洗牌、商业大事件）
+    # 4 篇/天  -> ai （10:00, 14:00, 16:00, 21:00：泛大众 AI 科技——巨头博弈/饭碗冲击/消费级硬突破）
+    if now_bjt.hour in (10, 14, 16, 21):
         return "ai"
     return "hot"
 
 
 def infer_flash_track(now_bjt: datetime) -> str:
-    # 每日 10 篇热点微头条（08/09/10/12/14/16/18/19/20/22 点的 :20/:35）：
-    # 7 篇/天 -> hot（08,09,12,16,18,19,22：头条热榜/财经民生/生活痛点高互动短评）
-    # 3 篇/天 -> ai （10,14,20：大众秒懂 AI 实时快讯）
-    if now_bjt.hour in (10, 14, 20):
+    # 每日 9 篇热点微头条（08/10/12/14/16/18/19/20/22 点的 :20/:35，与 16 篇长文合计 25 篇/天）：
+    # 7 篇/天 -> hot（08,12,14,16,18,19,22：头条热榜/财经民生/生活痛点高互动短评）
+    # 2 篇/天 -> ai （10,20：大众秒懂 AI 科技热点）
+    if now_bjt.hour in (10, 20):
         return "ai"
     return "hot"
 
@@ -69,7 +74,13 @@ def format_news_context(items: list[NewsItem], max_items: int = 24) -> str:
     return "\n\n".join(lines)
 
 
-def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Path | None:
+def run(
+    mode: str,
+    track_arg: str,
+    dry_run: bool,
+    skip_if_slot_done: bool,
+    ignore_daily_cap: bool = False,
+) -> Path | None:
     cfg = load_config()
     now_bjt = datetime.now(BJT)
     date_str = now_bjt.strftime("%Y-%m-%d")
@@ -83,7 +94,28 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
     print(f"[main] BJT={now_bjt.isoformat(timespec='seconds')} mode={mode} track={track} slot={slot_id} dry_run={dry_run}")
 
     ledger = load_ledger(LEDGER_PATH)
+    total_today, long_today, flash_today = count_day_entries(ledger, date_str)
+    if not ignore_daily_cap and total_today >= DAILY_HARD_CAP:
+        print(
+            f"[main] Daily hard cap reached ({total_today}/{DAILY_HARD_CAP} on {date_str}). "
+            f"Stopping to prevent content flooding."
+        )
+        return None
     if skip_if_slot_done:
+        if total_today >= DAILY_TARGET_TOTAL:
+            print(
+                f"[main] Daily target reached ({total_today}/{DAILY_TARGET_TOTAL} on {date_str}). "
+                f"Skipping scheduled cloud run."
+            )
+            return None
+        mode_cap = DAILY_LONG_TARGET if mode == "long" else DAILY_FLASH_TARGET
+        mode_count = long_today if mode == "long" else flash_today
+        if mode_count >= mode_cap:
+            print(
+                f"[main] Daily {mode} quota reached ({mode_count}/{mode_cap} on {date_str}). "
+                f"Skipping scheduled cloud run."
+            )
+            return None
         existing = is_slot_done(ledger, slot_id)
         if existing:
             print(
@@ -161,11 +193,11 @@ def run(mode: str, track_arg: str, dry_run: bool, skip_if_slot_done: bool) -> Pa
     else:
         title = str(result.get("headline") or topic or "今日热点微头条").strip()
         alt_titles = []
-        body_md = str(result.get("body_text") or "").strip()
+        body_md = sanitize_flash_body(str(result.get("body_text") or ""))
         if track == "ai":
-            badge = "AI微头条快讯（云端自动兜底）"
-            issue_title = f"[AI微头条] {title}"
-            labels = ["AI微头条快讯", "AI科技", "云端自动兜底"]
+            badge = "科技微头条（云端自动兜底）"
+            issue_title = f"[科技微头条] {title}"
+            labels = ["热点微头条", "AI科技", "云端自动兜底"]
         else:
             badge = "热点微头条（云端自动兜底）"
             issue_title = f"[热点微头条] {title}"
@@ -229,7 +261,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--skip-if-slot-done",
         action="store_true",
-        help="若当前时间槽位已由本机 Antigravity 完成，则自动跳过",
+        help="若当前时间槽位已由本机 Antigravity 完成或当日达 25 篇目标，则自动跳过",
+    )
+    parser.add_argument(
+        "--ignore-daily-cap",
+        action="store_true",
+        help="强制跳过每日 30 篇硬上限熔断（仅限极端突发手动使用）",
     )
     return parser.parse_args()
 
@@ -241,4 +278,5 @@ if __name__ == "__main__":
         track_arg=args.track,
         dry_run=args.dry_run,
         skip_if_slot_done=args.skip_if_slot_done,
+        ignore_daily_cap=args.ignore_daily_cap,
     )

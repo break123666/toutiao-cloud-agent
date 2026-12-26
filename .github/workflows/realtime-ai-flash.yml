@@ -1,11 +1,11 @@
-name: Daily 10 Toutiao Hot Flash Posts (GitHub Native)
+name: Daily 9 Toutiao Hot Flash Posts (GitHub Native)
 
 on:
   schedule:
-    # 北京时间 (UTC+8) 共 10 篇/天（7 篇全网热点/民生短评 + 3 篇大众 AI 快讯）：
-    # BJT 08:35, 09:35, 10:35, 12:35, 14:35, 16:35, 18:35, 19:35, 20:35, 22:35
+    # 北京时间 (UTC+8) 共 9 篇/天（7 篇全网热点/民生短评 + 2 篇大众科技微头条，与 16 篇长文合计 25 篇/天，硬上限 30 篇）：
+    # BJT 08:35, 10:35, 12:35, 14:35, 16:35, 18:35, 19:35, 20:35, 22:35
     # 比本机 Antigravity (:20) 晚 15 分钟：电脑开机时本机已写完自动跳过；电脑关机时云端自动接棒
-    - cron: '35 0,1,2,4,6,8,10,11,12,14 * * *'
+    - cron: '35 0,2,4,6,8,10,11,12,14 * * *'
   workflow_dispatch:
     inputs:
       track:

@@ -78,7 +78,7 @@ def build_daily_digest_markdown(ledger: dict[str, Any], date_str: str) -> tuple[
     body = (
         f"# {date_str} 今日头条产出复盘看板\n\n"
         f"- **今日总产出**：**{len(day_entries)} 篇**（深度长文 **{len(longs)} 篇** + 热点微头条 **{len(flashes)} 篇**）\n"
-        f"- **分总复盘用法**：把今天发到头条后表现最好的 2 篇和最差的 2 篇截图，直接丢进 **「📌 头条总控复盘（主对话）」**，我会自动把规律写入 `data/viral_playbook.md`，明天本机 + 云端 30 篇立刻同步进化。\n"
+        f"- **分总复盘用法**：把今天发到头条后表现最好的 2 篇和最差的 2 篇截图，直接丢进 **「📌 头条总控复盘（主对话）」**，我会自动把规律写入 `data/viral_playbook.md`，明天本机 + 云端 25 篇立刻同步进化。\n"
         f"- **单篇精改用法**：想改哪篇，直接把下面的 `#编号` 和修改要求发给 **「✏️ 头条实时改稿（单篇精修）」**。\n\n"
         f"## 深度长文（{len(longs)} 篇）\n\n"
         f"{_fmt_rows(longs)}\n\n"

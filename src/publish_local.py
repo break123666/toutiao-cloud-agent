@@ -8,8 +8,18 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .config import LEDGER_PATH, POSTS_DIR, ROOT_DIR, load_config
-from .dedup import compute_slot_id, load_ledger, record_entry, save_ledger
-from .github_publisher import create_github_issue, format_post_markdown
+from .dedup import (
+    DAILY_FLASH_TARGET,
+    DAILY_HARD_CAP,
+    DAILY_LONG_TARGET,
+    DAILY_TARGET_TOTAL,
+    compute_slot_id,
+    count_day_entries,
+    load_ledger,
+    record_entry,
+    save_ledger,
+)
+from .github_publisher import create_github_issue, format_post_markdown, sanitize_flash_body
 from .main import infer_flash_track, infer_long_track, slugify
 
 BJT = timezone(timedelta(hours=8))
@@ -43,7 +53,9 @@ def publish_local(
     source_urls: list[str],
     push_git: bool,
     dry_run: bool,
-) -> Path:
+    respect_daily_target: bool = False,
+    ignore_daily_cap: bool = False,
+) -> Path | None:
     cfg = load_config()
     now_bjt = datetime.now(BJT)
     date_str = now_bjt.strftime("%Y-%m-%d")
@@ -54,7 +66,35 @@ def publish_local(
     else:
         resolved_track = track
 
+    if not dry_run:
+        if push_git:
+            subprocess.run(["git", "pull", "--rebase", "origin", "main"], cwd=ROOT_DIR, capture_output=True)
+        ledger = load_ledger(LEDGER_PATH)
+        total_today, long_today, flash_today = count_day_entries(ledger, date_str)
+        if not ignore_daily_cap and total_today >= DAILY_HARD_CAP:
+            raise RuntimeError(
+                f"Daily hard cap reached ({total_today}/{DAILY_HARD_CAP} on {date_str}); "
+                "refusing to publish more posts today to avoid content flooding."
+            )
+        if respect_daily_target:
+            if total_today >= DAILY_TARGET_TOTAL:
+                print(
+                    f"[publish_local] Daily target reached ({total_today}/{DAILY_TARGET_TOTAL} on {date_str}). "
+                    "Skipping scheduled local publish."
+                )
+                return None
+            mode_cap = DAILY_LONG_TARGET if mode == "long" else DAILY_FLASH_TARGET
+            mode_count = long_today if mode == "long" else flash_today
+            if mode_count >= mode_cap:
+                print(
+                    f"[publish_local] Daily {mode} quota reached ({mode_count}/{mode_cap} on {date_str}). "
+                    "Skipping scheduled local publish."
+                )
+                return None
+
     body_md = body_file.read_text(encoding="utf-8").strip()
+    if mode == "flash":
+        body_md = sanitize_flash_body(body_md)
     if mode == "long":
         track_label = "AI科技" if resolved_track == "ai" else "财经民生"
         badge = f"头条长文 · {track_label}（Antigravity 本机优先）"
@@ -63,9 +103,9 @@ def publish_local(
         subdir = POSTS_DIR / date_str / "articles"
     else:
         if resolved_track == "ai":
-            badge = "AI微头条快讯（Antigravity 本机优先）"
-            issue_title = f"[AI微头条] {title}"
-            labels = ["AI微头条快讯", "AI科技", "本机Antigravity"]
+            badge = "科技微头条（Antigravity 本机优先）"
+            issue_title = f"[科技微头条] {title}"
+            labels = ["热点微头条", "AI科技", "本机Antigravity"]
         else:
             badge = "热点微头条（Antigravity 本机优先）"
             issue_title = f"[热点微头条] {title}"
@@ -88,9 +128,6 @@ def publish_local(
     post_rel_path = str(out_file.relative_to(ROOT_DIR))
 
     if not dry_run:
-        if push_git:
-            subprocess.run(["git", "pull", "--rebase", "origin", "main"], cwd=ROOT_DIR, capture_output=True)
-
         issue_url = create_github_issue(
             cfg.github,
             issue_title=issue_title,
@@ -137,6 +174,16 @@ def main() -> None:
     parser.add_argument("--source-url", action="append", default=[])
     parser.add_argument("--push", action="store_true", help="Commit & push post + ledger.json to GitHub")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--respect-daily-target",
+        action="store_true",
+        help="Skip cleanly if daily target (25 total / 16 long / 9 flash) is already met",
+    )
+    parser.add_argument(
+        "--ignore-daily-cap",
+        action="store_true",
+        help="Bypass the 30/day hard cap (emergency manual override only)",
+    )
     args = parser.parse_args()
 
     publish_local(
@@ -149,6 +196,8 @@ def main() -> None:
         source_urls=args.source_url,
         push_git=args.push,
         dry_run=args.dry_run,
+        respect_daily_target=args.respect_daily_target,
+        ignore_daily_cap=args.ignore_daily_cap,
     )
 
 

@@ -11,16 +11,35 @@ from .news_fetcher import NewsItem
 
 BJT = timezone(timedelta(hours=8))
 
+DAILY_TARGET_TOTAL = 25
+DAILY_HARD_CAP = 30
+DAILY_LONG_TARGET = 16
+DAILY_FLASH_TARGET = 9
+
 LONG_SLOTS: tuple[tuple[int, int], ...] = (
-    (7, 0), (8, 0), (8, 30), (9, 0), (10, 0), (11, 0),
-    (12, 0), (12, 30), (13, 0), (14, 0), (15, 0), (16, 0),
-    (17, 0), (18, 0), (18, 30), (19, 0), (20, 0), (20, 30),
-    (21, 0), (22, 0),
+    (7, 0), (8, 0), (9, 0), (10, 0), (11, 0), (12, 0),
+    (13, 0), (14, 0), (15, 0), (16, 0), (17, 0), (18, 0),
+    (19, 0), (20, 0), (21, 0), (22, 0),
 )
 FLASH_SLOTS: tuple[tuple[int, int], ...] = (
-    (8, 20), (9, 20), (10, 20), (12, 20), (14, 20),
-    (16, 20), (18, 20), (19, 20), (20, 20), (22, 20),
+    (8, 20), (10, 20), (12, 20), (14, 20), (16, 20),
+    (18, 20), (19, 20), (20, 20), (22, 20),
 )
+
+
+def count_day_entries(ledger: dict[str, Any], date_str: str) -> tuple[int, int, int]:
+    """Return (total, long_count, flash_count) for entries belonging to `date_str` (YYYY-MM-DD, BJT)."""
+    n_long = 0
+    n_flash = 0
+    for entry in ledger.get("entries", []):
+        created_at = str(entry.get("created_at", ""))
+        slot_id = str(entry.get("slot_id", ""))
+        if created_at.startswith(date_str) or slot_id.startswith(f"{date_str}:"):
+            if entry.get("mode") == "long":
+                n_long += 1
+            else:
+                n_flash += 1
+    return n_long + n_flash, n_long, n_flash
 
 
 def compute_slot_id(mode: str, now_bjt: datetime) -> str:

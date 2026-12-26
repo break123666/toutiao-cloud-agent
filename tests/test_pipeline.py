@@ -7,15 +7,18 @@ from unittest.mock import patch
 from src.config import LLMProvider
 from src.daily_ops import build_daily_digest_markdown
 from src.dedup import (
+    DAILY_HARD_CAP,
+    DAILY_TARGET_TOTAL,
     FLASH_SLOTS,
     LONG_SLOTS,
     compute_slot_id,
+    count_day_entries,
     filter_fresh_news,
     is_similar_topic,
     is_slot_done,
     record_entry,
 )
-from src.github_publisher import format_post_markdown
+from src.github_publisher import format_post_markdown, sanitize_flash_body
 from src.llm_client import extract_json_object, generate_structured_json
 from src.main import infer_flash_track, infer_long_track, load_viral_playbook
 from src.news_fetcher import (
@@ -75,8 +78,11 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertNotIn("var x=1", body)
 
     def test_slot_id_matches_between_local_and_cloud_offset(self) -> None:
-        self.assertEqual(len(LONG_SLOTS), 20)
-        self.assertEqual(len(FLASH_SLOTS), 10)
+        self.assertEqual(len(LONG_SLOTS), 16)
+        self.assertEqual(len(FLASH_SLOTS), 9)
+        self.assertEqual(len(LONG_SLOTS) + len(FLASH_SLOTS), DAILY_TARGET_TOTAL)
+        self.assertEqual(DAILY_TARGET_TOTAL, 25)
+        self.assertEqual(DAILY_HARD_CAP, 30)
 
         local_slot = compute_slot_id("long", datetime(2026, 12, 25, 8, 0, tzinfo=BJT))
         cloud_slot = compute_slot_id("long", datetime(2026, 12, 25, 8, 15, tzinfo=BJT))
@@ -84,11 +90,6 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertEqual(local_slot, "2026-12-25:long:08")
         self.assertEqual(local_slot, cloud_slot)
         self.assertEqual(local_slot, delayed_cloud)
-
-        peak_local = compute_slot_id("long", datetime(2026, 12, 25, 8, 30, tzinfo=BJT))
-        peak_cloud = compute_slot_id("long", datetime(2026, 12, 25, 8, 45, tzinfo=BJT))
-        self.assertEqual(peak_local, "2026-12-25:long:0830")
-        self.assertEqual(peak_local, peak_cloud)
 
         flash_local = compute_slot_id("flash", datetime(2026, 12, 25, 14, 20, tzinfo=BJT))
         flash_cloud = compute_slot_id("flash", datetime(2026, 12, 25, 14, 35, tzinfo=BJT))
@@ -112,6 +113,15 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         found = is_slot_done(ledger, cloud_slot)
         self.assertIsNotNone(found)
         self.assertEqual(found["author"], "local-antigravity")
+        self.assertEqual(count_day_entries(ledger, "2026-12-25"), (1, 1, 0))
+
+    def test_sanitize_flash_body_strips_ai_zixun_and_prefix(self) -> None:
+        raw = "【AI快讯】OpenAI最新动作来了。\n\n这是一条AI资讯测试。\n\n#AI资讯 #人工智能 #OpenAI"
+        cleaned = sanitize_flash_body(raw)
+        self.assertFalse(cleaned.startswith("【AI快讯】"))
+        self.assertNotIn("AI资讯", cleaned)
+        self.assertNotIn("#AI资讯", cleaned)
+        self.assertIn("#人工智能 #OpenAI", cleaned)
 
     def test_dedup_filters_used_urls_and_similar_titles(self) -> None:
         ledger = {"version": 1, "entries": []}
@@ -170,26 +180,26 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertIn("Close issue", md)
 
     def test_track_schedule_inference(self) -> None:
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 7, 0, tzinfo=BJT)), "hot")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 8, 0, tzinfo=BJT)), "hot")
+        # 16 long slots = 12 hot + 4 ai
+        ai_long_count = sum(
+            1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "ai"
+        )
+        hot_long_count = sum(
+            1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "hot"
+        )
+        self.assertEqual(ai_long_count, 4)
+        self.assertEqual(hot_long_count, 12)
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 10, 0, tzinfo=BJT)), "ai")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 11, 0, tzinfo=BJT)), "hot")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 14, 0, tzinfo=BJT)), "ai")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 16, 0, tzinfo=BJT)), "ai")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 18, 0, tzinfo=BJT)), "hot")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 19, 0, tzinfo=BJT)), "ai")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 21, 0, tzinfo=BJT)), "ai")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 18, 30, tzinfo=BJT)), "hot")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 22, 0, tzinfo=BJT)), "hot")
+        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 19, 0, tzinfo=BJT)), "hot")
 
-        # 10 flash slots = 7 hot + 3 ai
+        # 9 flash slots = 7 hot + 2 ai
         ai_flash_count = sum(
             1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "ai"
         )
         hot_flash_count = sum(
             1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "hot"
         )
-        self.assertEqual(ai_flash_count, 3)
+        self.assertEqual(ai_flash_count, 2)
         self.assertEqual(hot_flash_count, 7)
 
     def test_load_viral_playbook(self) -> None:

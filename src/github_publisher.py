@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import urllib.error
@@ -20,6 +21,17 @@ LABEL_COLORS: dict[str, str] = {
     "本机Antigravity": "5319e7",
     "云端自动兜底": "006b75",
 }
+
+
+def sanitize_flash_body(body_text: str) -> str:
+    """Strip banned redundant prefixes/tags like 'AI资讯' / '【AI快讯】' from flash posts."""
+    cleaned = body_text.strip()
+    cleaned = re.sub(r"^(?:【\s*(?:AI\s*快讯|AI\s*资讯|快讯)\s*】\s*)+", "", cleaned)
+    cleaned = re.sub(r"#AI\s*资讯(?=\s|$)", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"AI\s*资讯", "AI动态", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = "\n".join(line.strip() if line.startswith("#") else line.rstrip() for line in cleaned.splitlines())
+    return cleaned.strip()
 
 
 def format_post_markdown(
