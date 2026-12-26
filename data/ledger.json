@@ -716,6 +716,23 @@
       "emailed": false,
       "strategy_bucket": "fresh_hot",
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/44"
+    },
+    {
+      "created_at": "2026-12-26T11:06:23+08:00",
+      "slot_id": "2026-12-26:flash:10",
+      "author": "local-antigravity",
+      "mode": "flash",
+      "track": "hot",
+      "topic": "财政部税务总局工信部公告2027年1月1日起插混增程取消车船税免征、1.6L以下节能车取消减半",
+      "title": "6天后插混增程取消车船税免征，只有纯电继续免",
+      "source_urls": [
+        "https://www.mof.gov.cn",
+        "https://www.ce.cn"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/flash/1106-6天后插混增程取消车船税免征-只有纯电继续免.md",
+      "emailed": false,
+      "strategy_bucket": "fresh_hot",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/45"
     }
   ]
 }
