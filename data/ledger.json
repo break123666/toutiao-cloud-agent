@@ -619,6 +619,21 @@
       "output_file": "posts/2026-12/2026-12-26/articles/1006-忘戴AI工牌被扣800多-进药房买药也被录.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/38"
+    },
+    {
+      "created_at": "2026-12-26T10:22:20+08:00",
+      "slot_id": "2026-12-26:flash:10",
+      "author": "local-antigravity",
+      "mode": "flash",
+      "track": "ai",
+      "topic": "华为韬定律入选2026年国内十大科技新闻，6年设计并量产381款芯片",
+      "title": "被卡脖子6年，华为照样量产381款芯片",
+      "source_urls": [
+        "https://feng.ifeng.com/c/8z8e0ZBQvAy"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/flash/1022-被卡脖子6年-华为照样量产381款芯片.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/39"
     }
   ]
 }
