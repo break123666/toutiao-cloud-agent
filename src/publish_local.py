@@ -63,6 +63,12 @@ def publish_local(
     direction: str = "",
     angle: str = "",
     structure_type: str = "",
+    planned_direction: str = "",
+    actual_direction: str = "",
+    planned_pool: str = "",
+    actual_pool: str = "",
+    value_score: int = 0,
+    heat_level: str = "",
 ) -> Path | None:
     cfg = load_config()
     now_bjt = datetime.now(BJT)
@@ -186,7 +192,17 @@ def publish_local(
         )
         ledger["entries"][-1]["issue_url"] = issue_url
         entry = ledger["entries"][-1]
-        entry.update(direction=direction,angle=angle,structure_type=structure_type)
+        entry.update(
+            direction=direction,
+            planned_direction=planned_direction or direction,
+            actual_direction=actual_direction or direction,
+            planned_pool=planned_pool,
+            actual_pool=actual_pool,
+            value_score=value_score,
+            heat_level=heat_level,
+            angle=angle,
+            structure_type=structure_type,
+        )
         save_ledger(LEDGER_PATH, ledger)
         append_archive_entry(entry)
         sync_metrics_row(entry)
