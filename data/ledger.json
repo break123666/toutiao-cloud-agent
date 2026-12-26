@@ -666,6 +666,22 @@
       "output_file": "posts/2026-12/2026-12-26/articles/1050-去年巨亏885亿-股价剩3块多-万科优等生神话破了.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/41"
+    },
+    {
+      "created_at": "2026-12-26T10:50:53+08:00",
+      "slot_id": "2026-12-26:long:1030",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "stock",
+      "topic": "中国中免股价从403.78元跌至50元市值蒸发超6000亿2026三季报复盘",
+      "title": "403元跌到50元！蒸发6000亿，免税茅明明还在赚钱",
+      "source_urls": [
+        "https://www.jiemian.com",
+        "https://www.eastmoney.com"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/articles/1050-403元跌到50元-蒸发6000亿-免税茅明明还在赚钱.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/42"
     }
   ]
 }
