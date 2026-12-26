@@ -16,11 +16,36 @@ LABEL_COLORS: dict[str, str] = {
     "热点微头条": "0e8a16",
     "AI科技": "1d76db",
     "财经民生": "fbca04",
+    "股市复盘": "b60205",
     "商业热点": "fbca04",
     "每日复盘": "0052cc",
     "本机Antigravity": "5319e7",
     "云端自动兜底": "006b75",
+    "模型:Antigravity": "5319e7",
+    "模型:DeepSeek": "006b75",
+    "模型:豆包": "ff6f00",
+    "模型:Gemini": "1d76db",
+    "模型:Qwen": "0e8a16",
+    "模型:GitHubModels": "24292f",
 }
+
+
+def infer_model_label(author_or_provider: str) -> str:
+    """Map author/provider string to a clean model attribution label for cross-model A/B tracking."""
+    low = (author_or_provider or "").lower()
+    if "doubao" in low or "豆包" in low or "seed-" in low:
+        return "模型:豆包"
+    if "deepseek" in low:
+        return "模型:DeepSeek"
+    if "antigravity" in low or low.startswith("local"):
+        return "模型:Antigravity"
+    if "gemini" in low:
+        return "模型:Gemini"
+    if "qwen" in low:
+        return "模型:Qwen"
+    if "github-models" in low:
+        return "模型:GitHubModels"
+    return "模型:其他"
 
 
 def sanitize_flash_body(body_text: str) -> str:

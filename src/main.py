@@ -22,7 +22,7 @@ from .dedup import (
     save_ledger,
     sync_metrics_row,
 )
-from .github_publisher import create_github_issue, format_post_markdown, sanitize_flash_body
+from .github_publisher import create_github_issue, format_post_markdown, infer_model_label, sanitize_flash_body
 from .llm_client import generate_structured_json
 from .news_fetcher import NewsItem, enrich_top_candidates, fetch_news
 
@@ -243,26 +243,28 @@ def run(
         alt_titles = [str(t).strip() for t in (result.get("alt_titles") or []) if str(t).strip()]
         body_md = str(result.get("body_markdown") or "").strip()
         track_label = "AI科技" if track == "ai" else ("股市复盘" if track == "stock" else "财经民生")
-        badge = f"头条长文 · {track_label}（云端自动兜底）"
+        model_label = infer_model_label(provider_label)
+        badge = f"头条长文 · {track_label}（云端 · {model_label}）"
         issue_title = f"[头条长文·{track_label}] {title}"
-        labels = ["头条长文", track_label, "云端自动兜底"]
+        labels = ["头条长文", track_label, "云端自动兜底", model_label]
         subdir = post_day_dir(POSTS_DIR, date_str) / "articles"
     else:
         title = str(result.get("headline") or topic or "今日热点微头条").strip()
         alt_titles = []
         body_md = sanitize_flash_body(str(result.get("body_text") or ""))
+        model_label = infer_model_label(provider_label)
         if track == "ai":
-            badge = "科技微头条（云端自动兜底）"
+            badge = f"科技微头条（云端 · {model_label}）"
             issue_title = f"[科技微头条] {title}"
-            labels = ["热点微头条", "AI科技", "云端自动兜底"]
+            labels = ["热点微头条", "AI科技", "云端自动兜底", model_label]
         elif track == "stock":
-            badge = "股市微头条（云端自动兜底）"
+            badge = f"股市微头条（云端 · {model_label}）"
             issue_title = f"[股市微头条] {title}"
-            labels = ["热点微头条", "股市复盘", "云端自动兜底"]
+            labels = ["热点微头条", "股市复盘", "云端自动兜底", model_label]
         else:
-            badge = "热点微头条（云端自动兜底）"
+            badge = f"热点微头条（云端 · {model_label}）"
             issue_title = f"[热点微头条] {title}"
-            labels = ["热点微头条", "财经民生", "云端自动兜底"]
+            labels = ["热点微头条", "财经民生", "云端自动兜底", model_label]
         subdir = post_day_dir(POSTS_DIR, date_str) / "flash"
 
     if not body_md:

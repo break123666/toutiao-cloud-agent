@@ -32,7 +32,7 @@ from .dedup import (
     save_sprint_status,
     summarize_day_metrics,
 )
-from .github_publisher import create_github_issue
+from .github_publisher import create_github_issue, infer_model_label
 
 BJT = timezone(timedelta(hours=8))
 
@@ -87,7 +87,7 @@ def build_daily_digest_markdown(ledger: dict[str, Any], date_str: str) -> tuple[
             issue_url = str(e.get("issue_url") or "").strip()
             issue_tag = f"[#{issue_url.rstrip('/').split('/')[-1]}]({issue_url})" if issue_url else "（无链接）"
             track = "AI科技" if e.get("track") == "ai" else ("股市复盘" if e.get("track") == "stock" else "财经民生")
-            author = "本机" if str(e.get("author", "")).startswith("local") else "云端"
+            author = infer_model_label(str(e.get("author", ""))).replace("模型:", "")
             slot = str(e.get("slot_id", "")).split(":")[-1]
             title = str(e.get("title") or e.get("topic") or "未命名").strip()
             lines.append(f"{idx}. `{slot}`｜`{track}`｜`{author}`｜{issue_tag} **{title}**")
@@ -400,6 +400,29 @@ def build_weekly_review_markdown(
             f"| {label} | {len(items)} | {len(m_items)} | {avg_reads} | {max_reads} | {v_cnt} |"
         )
 
+    # Breakdown by model attribution (Antigravity vs DeepSeek vs Doubao)
+    model_stats: dict[str, list[dict[str, str]]] = {}
+    for r in rows:
+        ml = infer_model_label(str(r.get("author") or ""))
+        model_stats.setdefault(ml, []).append(r)
+
+    model_lines: list[str] = []
+    for ml, items in sorted(model_stats.items(), key=lambda kv: len(kv[1]), reverse=True):
+        m_items = [x for x in items if _num(x.get("reads", "")) > 0 or _num(x.get("impressions", "")) > 0]
+        avg_reads = int(sum(_num(x.get("reads", "")) for x in m_items) / len(m_items)) if m_items else 0
+        max_reads = max((_num(x.get("reads", "")) for x in m_items), default=0)
+        avg_comments = round(sum(_num(x.get("comments", "")) for x in m_items) / len(m_items), 1) if m_items else 0.0
+        v_cnt = sum(
+            1
+            for x in m_items
+            if _num(x.get("reads", "")) >= VIRAL_MIN_READS
+            or _num(x.get("impressions", "")) >= VIRAL_MIN_IMPRESSIONS
+            or _num(x.get("comments", "")) >= VIRAL_MIN_COMMENTS
+        )
+        model_lines.append(
+            f"| {ml} | {len(items)} | {len(m_items)} | {avg_reads} | {max_reads} | {avg_comments} | {v_cnt} |"
+        )
+
     ranked = sorted(measured, key=lambda x: (_num(x.get("reads", "")) * 5 + _num(x.get("impressions", "")) + _num(x.get("comments", "")) * 200), reverse=True)
     top_lines = [
         f"- `#{r.get('issue_number', '')}`｜{r.get('date', '')}｜`{r.get('strategy_bucket') or r.get('track')}`｜阅读 `{_num(r.get('reads', ''))}` / 展现 `{_num(r.get('impressions', ''))}` / 评论 `{_num(r.get('comments', ''))}`｜**{r.get('title', '')}**"
@@ -436,11 +459,15 @@ def build_weekly_review_markdown(
         f"| 策略池 | 总篇数 | 有数据篇数 | 均阅读 | 最高阅读 | 爆款数 |\n"
         f"|---|---:|---:|---:|---:|---:|\n"
         + ("\n".join(bucket_lines) if bucket_lines else "| （暂无数据） | 0 | 0 | 0 | 0 | 0 |")
-        + "\n\n## 二、本周 Top 5 优等生（做加法标杆）\n\n"
+        + "\n\n## 二、三模型赛马战绩对比（Antigravity vs DeepSeek vs 豆包）\n\n"
+        + "| 模型通道 | 总篇数 | 有数据篇数 | 均阅读 | 最高阅读 | 均评论 | 爆款数 |\n"
+        + "|---|---:|---:|---:|---:|---:|---:|\n"
+        + ("\n".join(model_lines) if model_lines else "| （暂无数据） | 0 | 0 | 0 | 0 | 0 | 0 |")
+        + "\n\n## 三、本周 Top 5 优等生（做加法标杆）\n\n"
         + "\n".join(top_lines)
-        + "\n\n## 三、本周 Bottom 5 待诊断样本（查手艺 vs 减法候选）\n\n"
+        + "\n\n## 四、本周 Bottom 5 待诊断样本（查手艺 vs 减法候选）\n\n"
         + "\n".join(bottom_lines)
-        + "\n\n## 四、本周策略换招与加量执行留痕（最近 30 条）\n\n"
+        + "\n\n## 五、本周策略换招与加量执行留痕（最近 30 条）\n\n"
         + "\n".join(log_lines)
         + "\n"
     )

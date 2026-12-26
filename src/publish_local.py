@@ -21,7 +21,7 @@ from .dedup import (
     save_ledger,
     sync_metrics_row,
 )
-from .github_publisher import create_github_issue, format_post_markdown, sanitize_flash_body
+from .github_publisher import create_github_issue, format_post_markdown, infer_model_label, sanitize_flash_body
 from .main import infer_flash_track, infer_long_track, slugify
 
 BJT = timezone(timedelta(hours=8))
@@ -58,6 +58,7 @@ def publish_local(
     respect_daily_target: bool = False,
     ignore_daily_cap: bool = False,
     strategy_bucket: str = "",
+    model_tag: str = "antigravity",
 ) -> Path | None:
     cfg = load_config()
     now_bjt = datetime.now(BJT)
@@ -96,28 +97,43 @@ def publish_local(
                 )
                 return None
 
+    tag_low = (model_tag or "antigravity").strip().lower()
+    if tag_low in ("doubao", "豆包"):
+        author_id = "local/doubao-2.1-pro"
+        provider_display = "local/Doubao-2.1-Pro"
+        source_display = "豆包亲写"
+    elif tag_low == "deepseek":
+        author_id = "local/deepseek"
+        provider_display = "local/DeepSeek"
+        source_display = "DeepSeek"
+    else:
+        author_id = "local-antigravity"
+        provider_display = "local/Antigravity"
+        source_display = "Antigravity 本机"
+    model_label = infer_model_label(author_id)
+
     body_md = body_file.read_text(encoding="utf-8").strip()
     if mode == "flash":
         body_md = sanitize_flash_body(body_md)
     if mode == "long":
         track_label = "AI科技" if resolved_track == "ai" else ("股市复盘" if resolved_track == "stock" else "财经民生")
-        badge = f"头条长文 · {track_label}（Antigravity 本机优先）"
+        badge = f"头条长文 · {track_label}（{source_display} · {model_label}）"
         issue_title = f"[头条长文·{track_label}] {title}"
-        labels = ["头条长文", track_label, "本机Antigravity"]
+        labels = ["头条长文", track_label, "本机Antigravity", model_label]
         subdir = post_day_dir(POSTS_DIR, date_str) / "articles"
     else:
         if resolved_track == "ai":
-            badge = "科技微头条（Antigravity 本机优先）"
+            badge = f"科技微头条（{source_display} · {model_label}）"
             issue_title = f"[科技微头条] {title}"
-            labels = ["热点微头条", "AI科技", "本机Antigravity"]
+            labels = ["热点微头条", "AI科技", "本机Antigravity", model_label]
         elif resolved_track == "stock":
-            badge = "股市微头条（Antigravity 本机优先）"
+            badge = f"股市微头条（{source_display} · {model_label}）"
             issue_title = f"[股市微头条] {title}"
-            labels = ["热点微头条", "股市复盘", "本机Antigravity"]
+            labels = ["热点微头条", "股市复盘", "本机Antigravity", model_label]
         else:
-            badge = "热点微头条（Antigravity 本机优先）"
+            badge = f"热点微头条（{source_display} · {model_label}）"
             issue_title = f"[热点微头条] {title}"
-            labels = ["热点微头条", "财经民生", "本机Antigravity"]
+            labels = ["热点微头条", "财经民生", "本机Antigravity", model_label]
         subdir = post_day_dir(POSTS_DIR, date_str) / "flash"
 
     post_markdown = format_post_markdown(
@@ -126,7 +142,7 @@ def publish_local(
         alt_titles=alt_titles,
         body_markdown=body_md,
         source_urls=source_urls,
-        provider_label="local/Antigravity",
+        provider_label=provider_display,
         slot_id=slot_id,
     )
 
@@ -153,7 +169,7 @@ def publish_local(
         record_entry(
             ledger,
             slot_id=slot_id,
-            author="local-antigravity",
+            author=author_id,
             mode=mode,
             track=resolved_track,
             topic=topic or title,
@@ -205,6 +221,12 @@ def main() -> None:
         default="",
         help="Optional strategy bucket tag (fresh_hot / lingering_hot / evergreen_pain / fallen_bluechip)",
     )
+    parser.add_argument(
+        "--model-tag",
+        choices=["antigravity", "doubao", "deepseek"],
+        default="antigravity",
+        help="Model attribution tag for cross-model A/B tracking (default: antigravity)",
+    )
     args = parser.parse_args()
 
     publish_local(
@@ -220,6 +242,7 @@ def main() -> None:
         respect_daily_target=args.respect_daily_target,
         ignore_daily_cap=args.ignore_daily_cap,
         strategy_bucket=args.strategy_bucket,
+        model_tag=args.model_tag,
     )
 
 

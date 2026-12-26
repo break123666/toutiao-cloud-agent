@@ -28,7 +28,7 @@ from src.dedup import (
     save_sprint_status,
     sync_metrics_row,
 )
-from src.github_publisher import format_post_markdown, sanitize_flash_body
+from src.github_publisher import format_post_markdown, infer_model_label, sanitize_flash_body
 from src.llm_client import extract_json_object, generate_structured_json
 from src.main import infer_flash_track, infer_long_track, load_viral_playbook
 from src.news_fetcher import (
@@ -385,11 +385,15 @@ class TestToutiaoCloudAgent(unittest.TestCase):
             self.assertTrue(st["sprint_active"])
             self.assertEqual(st["winner_issue"], "40")
 
-            # 6) Weekly deep review report joins metrics + iteration log
+            # 6) Weekly deep review report joins metrics + iteration log + model leaderboard
             report = build_weekly_review_markdown("2026-12-26", days=7, metrics_dir=metrics_dir, log_dir=log_dir)
             self.assertIn("周度深度复盘报告", report)
+            self.assertIn("三模型赛马战绩对比", report)
             self.assertIn("隆基复盘", report)
             self.assertIn("留痕决策记录**：`6` 条", report)
+            self.assertEqual(infer_model_label("local/doubao-2.1-pro"), "模型:豆包")
+            self.assertEqual(infer_model_label("cloud/modelscope:deepseek-ai/DeepSeek-V4.1-Flash"), "模型:DeepSeek")
+            self.assertEqual(infer_model_label("local-antigravity"), "模型:Antigravity")
 
     def test_build_daily_digest_markdown(self) -> None:
         ledger = {
