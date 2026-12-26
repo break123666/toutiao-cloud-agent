@@ -39,6 +39,7 @@ from src.news_fetcher import (
     parse_rss_or_atom,
     parse_thepaper_hot,
     parse_toutiao_hot,
+    prioritize_and_filter_items,
 )
 
 BJT = timezone(timedelta(hours=8))
@@ -249,10 +250,35 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertIn("# 测试爆款主标题", md)
         self.assertIn("1. 备选1", md)
         self.assertIn("https://example.com/news", md)
+        self.assertIn("发头条前必查 3 件事", md)
         self.assertIn("Close issue", md)
 
+    def test_prioritize_and_filter_high_ctr_topics(self) -> None:
+        raw = [
+            NewsItem("S", "龙利鱼拼接肉4招识破假主料", "https://example.com/1", "", "消费科普"),
+            NewsItem("S", "299和2999的羽绒服差在哪？拆开吊牌", "https://example.com/2", "", "羽绒服"),
+            NewsItem("S", "普通商业资讯标题", "https://example.com/3", "", "一般"),
+            NewsItem("S", "七旬夫妇在中国人寿投保889万无力续缴", "https://example.com/4", "", "保单贷款"),
+            NewsItem("S", "去年巨亏885亿，万科优等生神话破了", "https://example.com/5", "", "股价暴跌"),
+            NewsItem("S", "全国出生人口排名出炉", "https://example.com/6", "", "生娃"),
+            NewsItem("S", "某市地铁新线开通", "https://example.com/7", "", "交通"),
+            NewsItem("S", "某省新增高速公路", "https://example.com/8", "", "交通"),
+            NewsItem("S", "某地新建公园开放", "https://example.com/9", "", "生活"),
+        ]
+        ranked = prioritize_and_filter_items(raw, track="hot")
+        titles = [i.title for i in ranked]
+        # High-CTR big entity & wallet topics must come first
+        self.assertEqual(titles[:3], [
+            "七旬夫妇在中国人寿投保889万无力续缴",
+            "去年巨亏885亿，万科优等生神话破了",
+            "全国出生人口排名出炉",
+        ])
+        # Low-CTR consumer trivia must be dropped when >= 6 strong candidates exist
+        self.assertNotIn("龙利鱼拼接肉4招识破假主料", titles)
+        self.assertNotIn("299和2999的羽绒服差在哪？拆开吊牌", titles)
+
     def test_track_schedule_inference(self) -> None:
-        # 24 long slots = 16 hot + 4 stock + 4 ai
+        # 24 long slots = 14 hot + 8 stock + 2 ai (2026-12-26 real-CTR pivot)
         ai_long_count = sum(
             1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "ai"
         )
@@ -262,15 +288,15 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         hot_long_count = sum(
             1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "hot"
         )
-        self.assertEqual(ai_long_count, 4)
-        self.assertEqual(stock_long_count, 4)
-        self.assertEqual(hot_long_count, 16)
+        self.assertEqual(ai_long_count, 2)
+        self.assertEqual(stock_long_count, 8)
+        self.assertEqual(hot_long_count, 14)
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 9, 30, tzinfo=BJT)), "stock")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 15, 0, tzinfo=BJT)), "stock")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 10, 0, tzinfo=BJT)), "ai")
+        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 14, 0, tzinfo=BJT)), "ai")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 19, 0, tzinfo=BJT)), "hot")
 
-        # 16 flash slots = 12 hot + 2 stock + 2 ai
+        # 16 flash slots = 10 hot + 4 stock + 2 ai
         ai_flash_count = sum(
             1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "ai"
         )
@@ -281,8 +307,8 @@ class TestToutiaoCloudAgent(unittest.TestCase):
             1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "hot"
         )
         self.assertEqual(ai_flash_count, 2)
-        self.assertEqual(stock_flash_count, 2)
-        self.assertEqual(hot_flash_count, 12)
+        self.assertEqual(stock_flash_count, 4)
+        self.assertEqual(hot_flash_count, 10)
 
     def test_load_viral_playbook(self) -> None:
         from pathlib import Path

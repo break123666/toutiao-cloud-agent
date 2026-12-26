@@ -84,6 +84,49 @@ AI_KEYWORDS = (
     "马斯克", "豆包", "千问", "智能体",
 )
 
+# 2026-12-26 真实点击率实测（万科 9.9% / 社保 6.07% / 智飞 5.42% / 娃哈哈 4.57% vs 泛科普 0%）
+HIGH_CTR_BOOST_KEYWORDS = (
+    "万科", "智飞", "隆基", "中免", "长春高新", "茅台", "宁德", "比亚迪", "恒大", "绿地",
+    "娃哈哈", "中国人寿", "平安", "银行", "央企", "国企", "巨头", "首富", "大厂",
+    "社保", "养老金", "医保", "退休", "延迟退休", "出生人口", "生娃", "生育", "人口",
+    "消费税", "个税", "车船税", "房贷", "利率", "存款", "保单", "保险", "投保", "物业",
+    "退市", "巨亏", "亏损", "市值", "股价", "暴跌", "腰斩", "股东", "警示函", "停工",
+    "裁员", "欠薪", "降薪", "违约", "债务", "倒闭", "破产", "法拍", "断供",
+)
+
+LOW_CTR_DEMOTE_KEYWORDS = (
+    "龙利鱼", "拼接肉", "羽绒服", "吊牌", "韩代", "代购", "办卡跑路", "预付制", "理发店",
+    "护工", "食谱", "做法", "养生", "穿衣", "取暖神器", "小太阳", "防骗指南", "识破",
+    "几个妙招", "4招", "5招", "选购指南", "AI工牌", "避坑指南", "消费科普",
+)
+
+
+def prioritize_and_filter_items(items: list[NewsItem], track: str) -> list[NewsItem]:
+    """Boost proven high-CTR entity/wallet topics and demote 0%-CTR generic consumer trivia."""
+    if not items or track == "ai":
+        return items
+
+    boosted: list[NewsItem] = []
+    neutral: list[NewsItem] = []
+    demoted: list[NewsItem] = []
+
+    for item in items:
+        haystack = f"{item.title} {item.summary}"
+        has_boost = any(k in haystack for k in HIGH_CTR_BOOST_KEYWORDS)
+        has_demote = any(k in haystack for k in LOW_CTR_DEMOTE_KEYWORDS)
+        if has_demote and not has_boost:
+            demoted.append(item)
+        elif has_boost:
+            boosted.append(item)
+        else:
+            neutral.append(item)
+
+    # Keep demoted trivia only as last-resort fallback if strong candidates are scarce
+    ordered = boosted + neutral
+    if len(ordered) < 6:
+        ordered.extend(demoted)
+    return ordered
+
 
 @dataclass
 class NewsItem:
@@ -564,4 +607,5 @@ def fetch_news(track: str, tavily_api_key: str = "") -> list[NewsItem]:
         if tv_batch:
             buckets.append(tv_batch)
 
-    return dedup_fetched_items(_interleave_buckets(buckets))
+    deduped = dedup_fetched_items(_interleave_buckets(buckets))
+    return prioritize_and_filter_items(deduped, track=track)

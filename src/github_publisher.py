@@ -81,6 +81,13 @@ def format_post_markdown(
         src_lines = "\n".join(f"- {u}" for u in source_urls)
         sections.append(f"### 参考信源\n\n{src_lines}")
 
+    sections.append(
+        "### 发头条前必查 3 件事（防降权 / 冲高点击）\n\n"
+        "1. **必配图（绝不裸奔）**：微头条严禁纯文字发布，必配 **1–3 张**强冲击实拍或数据对比图；长文优先 **3 图横排**（品牌门头/股价峰谷图/大字账本图）。\n"
+        "2. **控频防踩踏**：与上一篇发布间隔 **≥45 分钟**，严禁 1 小时内连续发多篇拖垮冷启动权重。\n"
+        "3. **首小时点火**：发布后 10 分钟内作者本人发 1 条带立场的**置顶神评**破冰评论区。"
+    )
+
     sections.append("*(发完今日头条后，直接点击下方 **Close issue** 即可归档为已发布)*")
     return "\n\n".join(sections) + "\n"
 
