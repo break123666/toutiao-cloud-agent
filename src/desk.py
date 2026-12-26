@@ -20,6 +20,8 @@ SLOTS=[('0720','flash','家庭开支',0),('0900','long','企业反常行动',0),
        ('1020','flash','职场与照护',0),('1200','long','家庭开支',1),
        ('1420','flash','企业反常行动',1),('1700','long','职场与照护',2),
        ('1820','flash','生活新题',2),('2000','long','知名企业变化',2)]
+# 每日 8 档采用 75% Beta(6档大盘高热) + 25% Alpha(2档低拥挤蓝海黑马：1420微头条 + 1700长文)
+ALPHA_SLOTS={'1420','1700'}
 def mins(t):
     return int(t[:2])*60+int(t[2:])
 def plan(now):
@@ -36,25 +38,99 @@ TRUSTED_DIRECT_HOSTS={
     'www.thepaper.cn','wallstreetcn.com','www.chinanews.com.cn','www.jiemian.com',
 }
 ENTERTAINMENT_NOISE=('明星','综艺','恋情','官宣结婚','剧宣','演唱会','红毯','粉丝','票房','NBA','电竞','演员','网红离婚','热播剧')
+PR_NOISE_WORDS=('论坛','峰会','开幕式','寻宝活动','发布五项成果','发布成果','好评中国','真迹','画展','文旅推介','表彰大会','颁奖典礼','研判2027全球政经','观阅山海','数瞰新发展')
+PAIN_WALLET_WORDS=(
+    '医保','社保','养老','退休','存款','利率','房贷','保单','保险','物业','车位','法拍','二手房','房价','房地产',
+    '裁员','降薪','欠薪','停工','复工','强制','收费','退费','违约','巨亏','亏损','腰斩','暴跌','闭店','关店','退市',
+    '涨价','油价','车船税','消费税','个税','生育','生娃','学费','看病','住院','女工','乱象','补贴','外卖','骑手','网约车',
+)
+BIG_ENTITY_WORDS=(
+    '万科','比亚迪','长城','宁德时代','华为','腾讯','阿里','字节','京东','美团','拼多多','小米','特斯拉','苹果','英伟达',
+    '茅台','娃哈哈','永辉','胖东来','山姆','大润发','中国人寿','平安','农行','工行','建行','中行','大众','福特','丰田','奥迪','奔驰','宝马','开元名都','中通','顺丰',
+)
+GENERIC_CHUNKS=('2025','2026','2027','中国','全国','最新','回应','发布','市场','发展','广州','北京','上海','深圳')
 
-def _is_hot_board_hit(title, hot_titles):
+def _match_hot_board(title, hot_items):
     clean=re.sub(r'[^\w\u4e00-\u9fff]+','',title or '')
     if len(clean)<4:
-        return False
-    for ht in hot_titles:
-        hc=re.sub(r'[^\w\u4e00-\u9fff]+','',ht or '')
+        return None
+    best=None
+    for h in hot_items:
+        hc=re.sub(r'[^\w\u4e00-\u9fff]+','',h.title or '')
         if len(hc)<4:
             continue
-        # Match on shared 3+ Chinese char core tokens (entity/event overlap)
-        chunks={hc[i:i+3] for i in range(0,len(hc)-2)}
-        if sum(1 for c in chunks if c in clean)>=2:
-            return True
-    return False
+        chunks={
+            hc[i:i+3] for i in range(0,len(hc)-2)
+            if not any(g in hc[i:i+3] for g in GENERIC_CHUNKS)
+        }
+        hits=sum(1 for c in chunks if c in clean)
+        if hits>=2:
+            if best is None or h.heat_score>best.heat_score:
+                best=h
+    return best
+
+def score_candidate(item, hot_items):
+    """Compute transparent 0-token quantitative Beta (high-heat) & Alpha (low-crowd high-pain) scores."""
+    title=item.title or ''
+    body=item.full_text or item.summary or ''
+    haystack=f'{title} {body[:600]}'
+    matched_hot=_match_hot_board(title, hot_items)
+
+    # 1. Real platform heat / interaction score (0-35)
+    heat_pts=0
+    heat_parts=[]
+    if matched_hot is not None:
+        hv=matched_hot.heat_score
+        if hv>=5_000_000:
+            heat_pts=35
+        elif hv>=1_000_000:
+            heat_pts=26
+        else:
+            heat_pts=18
+        heat_parts.append(matched_hot.heat_label or f'{matched_hot.source}上榜')
+    if item.heat_score>0:
+        if item.source=='澎湃实时热榜':
+            inter_pts=24 if item.heat_score>=500 else (15 if item.heat_score>=100 else (8 if item.heat_score>=20 else 3))
+            heat_pts=max(heat_pts, inter_pts)
+        else:
+            heat_pts=max(heat_pts, 20 if item.heat_score>=1_000_000 else 10)
+        if item.heat_label:
+            heat_parts.append(item.heat_label)
+
+    # 2. 30-50yo wallet/life pain points (0-25)
+    pain_hits=sum(1 for w in PAIN_WALLET_WORDS if w in haystack)
+    pain_pts=min(25, pain_hits*7)
+
+    # 3. Named big entity familiarity (0-15)
+    entity_pts=15 if any(e in haystack for e in BIG_ENTITY_WORDS) else 0
+
+    # 4. Verifiable hard numbers density (0-15)
+    nums=re.findall(r'\d+(?:\.\d+)?(?:%|万|亿|元|家|人|个月|年|倍)', haystack)
+    num_pts=min(15, len(nums)*3)
+
+    # 5. Substantive full-text depth (0-10)
+    depth_pts=10 if len(body)>=1000 else (6 if len(body)>=600 else 2)
+
+    # 6. Heavy penalty for PR / conference / exhibition fluff (-35)
+    pr_penalty=-35 if any(p in title for p in PR_NOISE_WORDS) else 0
+
+    beta_score=max(0, min(100, heat_pts + pain_pts + entity_pts + num_pts + depth_pts + pr_penalty))
+
+    # Alpha score rewards uncrowded (not yet top hot-board) stories with strong concrete pain + numbers + depth
+    low_crowd_bonus=24 if matched_hot is None else 4
+    alpha_raw=low_crowd_bonus + pain_pts + num_pts + depth_pts + (10 if entity_pts else 0) + pr_penalty
+    # Require concrete pain or numbers to prevent boring neutral fillers from getting high alpha
+    if pain_pts==0 and num_pts<6:
+        alpha_raw-=20
+    alpha_score=max(0, min(100, alpha_raw))
+
+    heat_desc=' / '.join(heat_parts) if heat_parts else '无公开热度字段(Alpha潜伏观察)'
+    return beta_score, alpha_score, heat_desc, matched_hot is not None
 
 def sources(ledger):
     pool=filter_fresh_news(fetch_news('hot',mode='long'),ledger)
-    hot_titles=[
-        i.title for i in pool
+    hot_items=[
+        i for i in pool
         if i.source in ('今日头条热榜','百度实时热搜')
         and not any(bad in i.title for bad in ENTERTAINMENT_NOISE)
     ]
@@ -68,34 +144,66 @@ def sources(ledger):
         i.full_text=i.full_text or fetch_article_full_text(i.url,timeout=6,max_chars=1700)
         return i
     with ThreadPoolExecutor(8) as ex:
-        items=[i for i in ex.map(read,direct[:36]) if len(i.full_text or i.summary or '')>=175]
-        # Boost full-text articles that overlap live Toutiao/Baidu hot boards (non-entertainment)
-        items.sort(key=lambda i:(1 if _is_hot_board_hit(i.title,hot_titles) else 0, len(i.full_text or i.summary)),reverse=True)
-        # Keep diverse multi-source coverage (cap 5 per hostname inside top 14)
+        fetched=[i for i in ex.map(read,direct[:36]) if len(i.full_text or i.summary or '')>=175]
+        scored=[]
+        for it in fetched:
+            b_sc, a_sc, h_desc, hot_hit = score_candidate(it, hot_items)
+            scored.append((it, b_sc, a_sc, h_desc, hot_hit))
+
+        # Build balanced Beta (top 9 high-heat/high-weight) + Alpha (top 5 low-crowd high-pain) portfolio
         picked=[]
+        seen_urls=set()
         host_cnt={}
-        for it in items:
-            h=urlsplit(it.url).hostname or ''
-            if host_cnt.get(h,0)>=5:
-                continue
-            host_cnt[h]=host_cnt.get(h,0)+1
-            picked.append(it)
-            if len(picked)>=14:
-                break
+
+        def _take(ranked_rows, pool_tag, limit_n):
+            added=0
+            for row in ranked_rows:
+                it=row[0]
+                if it.url in seen_urls:
+                    continue
+                h=urlsplit(it.url).hostname or ''
+                if host_cnt.get(h,0)>=5:
+                    continue
+                host_cnt[h]=host_cnt.get(h,0)+1
+                seen_urls.add(it.url)
+                picked.append((row, pool_tag))
+                added+=1
+                if added>=limit_n:
+                    break
+
+        beta_ranked=sorted(scored, key=lambda r:(r[1], len(r[0].full_text or r[0].summary)), reverse=True)
+        _take(beta_ranked, 'beta', 9)
+
+        alpha_ranked=sorted(scored, key=lambda r:(r[2], len(r[0].full_text or r[0].summary)), reverse=True)
+        _take(alpha_ranked, 'alpha', 5)
+
         if len(picked)<14:
-            for it in items:
-                if it not in picked:
-                    picked.append(it)
+            for row in beta_ranked:
+                if row[0].url not in seen_urls:
+                    seen_urls.add(row[0].url)
+                    picked.append((row, 'beta'))
                     if len(picked)>=14:
                         break
-        items=picked
+
+        items=[p[0][0] for p in picked]
         parallels=list(ex.map(lambda i:fetch_cross_source_coverage(i.title,limit=2),items[:5])) + [[] for i in items[5:]]
+
     out={}
-    for k,i in enumerate(items):
-        hot_hit=_is_hot_board_hit(i.title,hot_titles)
-        src_label=f"热榜直连·{i.source}" if hot_hit else i.source
-        out[str(k)]=dict(title=i.title,source=src_label,url=i.url,date=i.published,
-                         text=(i.full_text or i.summary)[:1600],related=parallels[k])
+    for k,(row, pool_tag) in enumerate(picked):
+        it, b_sc, a_sc, h_desc, hot_hit = row
+        src_label=f"热榜直连·{it.source}" if hot_hit else it.source
+        out[str(k)]=dict(
+            title=it.title,
+            source=src_label,
+            url=it.url,
+            date=it.published,
+            pool=pool_tag,
+            beta_score=b_sc,
+            alpha_score=a_sc,
+            heat=h_desc,
+            text=(it.full_text or it.summary)[:1600],
+            related=parallels[k],
+        )
     return out
 
 def recent_stats(day):

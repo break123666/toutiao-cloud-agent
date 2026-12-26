@@ -60,18 +60,26 @@ class DeskTests(unittest.TestCase):
     def test_sources_expanded_hosts_and_hot_board_boost(self):
         from src.news_fetcher import NewsItem
         mock_pool=[
-            NewsItem('今日头条热榜','居民医保家庭共济代缴新规','https://www.toutiao.com/trending/1/','',''),
-            NewsItem('今日头条热榜','某明星官宣恋情上热搜','https://www.toutiao.com/trending/2/','',''),
-            NewsItem('中新网-财经','国家医保局明确居民医保家庭共济代缴细则','https://www.chinanews.com.cn/cj/2026/12-26/1.shtml','','摘要','正文'*260),
-            NewsItem('界面新闻','普通商业快讯报道','https://www.jiemian.com/article/99.html','','摘要','正文'*400),
+            NewsItem('今日头条热榜','居民医保家庭共济代缴新规','https://www.toutiao.com/trending/1/','','',heat_score=6500000,heat_label='头条热度650.0万'),
+            NewsItem('今日头条热榜','某明星官宣恋情上热搜','https://www.toutiao.com/trending/2/','','',heat_score=9000000,heat_label='头条热度900.0万'),
+            NewsItem('中新网-财经','国家医保局明确居民医保家庭共济代缴细则，每人400元','https://www.chinanews.com.cn/cj/2026/12-26/1.shtml','','摘要','医保缴费400元，财政补助724元，断缴等待3个月。'*30),
+            NewsItem('界面新闻','广州论坛发布五项成果研判2027全球政经','https://www.jiemian.com/article/99.html','','摘要','论坛开幕致辞。'*60),
+            NewsItem('新浪科技消费','开元名都强制下载App才能住房乘梯，消费者投诉退费难','https://finance.sina.com.cn/roll/2026-12-26/1.shtml','','摘要','消费者入住被强制收费与下载App，退费僵持300元。'*30),
             NewsItem('新浪娱乐','某明星综艺红毯生图曝光','https://news.sina.com.cn/s/2026/1.shtml','','摘要','正文'*400),
         ]
         with patch('src.desk.fetch_news',return_value=mock_pool), \
              patch('src.desk.fetch_cross_source_coverage',return_value=[]):
             res=desk.sources({'version':1,'entries':[]})
-        self.assertEqual(len(res),2)
-        # Hot-board matched ChinaNews item must be prioritized first and tagged 热榜直连
+        self.assertEqual(len(res),3)
+        # Hot-board matched high-heat ChinaNews item must rank #1 with real heat score
         self.assertIn('热榜直连',res['0']['source'])
-        self.assertIn('家庭共济',res['0']['title'])
+        self.assertIn('650.0万',res['0']['heat'])
+        self.assertGreater(res['0']['beta_score'], res['1']['beta_score'])
+        # PR/forum fluff must score strictly below real consumer/wallet conflict
+        by_title={v['title']:v for v in res.values()}
+        self.assertGreater(
+            by_title['开元名都强制下载App才能住房乘梯，消费者投诉退费难']['beta_score'],
+            by_title['广州论坛发布五项成果研判2027全球政经']['beta_score'],
+        )
         # Entertainment noise must be excluded
         self.assertTrue(all('明星' not in v['title'] for v in res.values()))

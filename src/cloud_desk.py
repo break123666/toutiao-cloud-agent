@@ -25,7 +25,10 @@ def allowed(now,t,ledger):
     return total<8 and (longs if WINDOWS[t][0]=='long' else shorts)<4 and not is_slot_done(ledger,slot_key(day,t))
 
 def safe_input(items):
-    return {k:{a:v for a,v in obj.items() if a in ('text','title','date','source','related')} for k,obj in items.items()}
+    return {
+        k:{a:v for a,v in obj.items() if a in ('text','title','date','source','related','pool','beta_score','alpha_score','heat')}
+        for k,obj in items.items()
+    }
 
 def compact(s):
     return re.sub(r'\s+','',s)
@@ -60,7 +63,13 @@ def produce(now,t,ledger,trial=False):
     print('Source candidates:',len(items),flush=True)
     if not items:return None,'no evidence'
     avoid=[e.get('title','') for e in recent_entries(ledger,days=7)]
-    brief=dict(北京时间=now.isoformat(timespec='minutes'),题材=direction,体裁='长文1200–1500字，正文不含空白至少1100字' if mode=='long' else '微头条260–420字，第一段少于100字',
+    today_dirs=[e.get('direction','') for e in ledger.get('entries',[]) if str(e.get('created_at','')).startswith(day) and e.get('direction')]
+    slot_pool='Alpha蓝海黑马试水（优先挑 pool=alpha 且 alpha_score 高、竞争小但切身冲突强的真痛点题）' if t in desk.ALPHA_SLOTS else 'Beta大盘高热主力（优先挑 pool=beta 且 beta_score 高、有真实热度/大实体/强钱包冲突的硬题）'
+    brief=dict(北京时间=now.isoformat(timespec='minutes'),
+         本次仓位=slot_pool,
+         优先方向倾向=f'{direction}（软倾向非硬锁：若其他方向出现明显更高分突发爆点且今日未扎堆，可跨方向抢先写）',
+         今日已写方向=today_dirs,
+         体裁='长文1200–1500字，正文不含空白至少1100字' if mode=='long' else '微头条260–420字，第一段少于100字',
          标题要求='主标题和备选均16–22字，不超过28个字符',近稿勿重复=avoid[-24:],
          同龄观察_小时编号体裁实发标题展现阅读点击率角度=desk.recent_stats(day)[-12:],
          编辑复测建议=desk.review_notes(day),资料=safe_input(items))
@@ -85,6 +94,9 @@ def produce(now,t,ledger,trial=False):
     print('Independent reviewer:',GOOGLE,'issues:',failed,flush=True)
     if not approve(verdict):return None,'rejected: '+','.join(failed)
     draft['model']=model
+    draft['pool']=items[str(raw['id'])].get('pool','beta')
+    draft['beta_score']=items[str(raw['id'])].get('beta_score',0)
+    draft['alpha_score']=items[str(raw['id'])].get('alpha_score',0)
     return draft,'accepted'
 
 def deliver(now,t,draft):
@@ -118,9 +130,11 @@ def deliver(now,t,draft):
     if not url:raise RuntimeError('Missing Issue, do not publish')
     record_entry(ledger,slot_id=slot,author=author,mode=mode,track='hot',topic=draft['topic'],
                  title=draft['title'],source_urls=[draft['url']],output_file=str(path.relative_to(ROOT_DIR)),
-                 emailed=False,strategy_bucket='curated')
+                 emailed=False,strategy_bucket=f"curated_{draft.get('pool','beta')}")
     entry=ledger['entries'][-1]
-    entry.update(issue_url=url,angle=draft['angle'],direction=direction,structure_type=draft['structure'],reviewer=GOOGLE)
+    entry.update(issue_url=url,angle=draft['angle'],direction=direction,structure_type=draft['structure'],
+                 reviewer=GOOGLE,pool=draft.get('pool','beta'),
+                 beta_score=draft.get('beta_score',0),alpha_score=draft.get('alpha_score',0))
     save_ledger(LEDGER_PATH,ledger)
     append_archive_entry(entry)
     sync_metrics_row(entry)

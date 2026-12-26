@@ -220,6 +220,8 @@ class NewsItem:
     summary: str
     full_text: str = ""
     related_headlines: list[str] = field(default_factory=list)
+    heat_score: int = 0
+    heat_label: str = ""
 
 
 def _http_get_text(url: str, timeout: int = 12) -> str:
@@ -464,6 +466,8 @@ def parse_toutiao_hot(payload: dict, limit: int = 15, ai_only: bool = False) -> 
         if not url:
             continue
         hot_val = str(row.get("HotValue") or "").strip()
+        hot_num = int(re.sub(r"[^\d]", "", hot_val)) if re.search(r"\d", hot_val) else 0
+        hot_lbl = f"头条热度{hot_num / 10000:.1f}万" if hot_num >= 10000 else (f"头条热度{hot_num}" if hot_num else "")
         label = str(row.get("Label") or "").strip()
         summary = f"今日头条热榜热度：{hot_val}" + (f"（{label}）" if label else "")
         items.append(
@@ -473,6 +477,8 @@ def parse_toutiao_hot(payload: dict, limit: int = 15, ai_only: bool = False) -> 
                 url=url,
                 published="实时热榜",
                 summary=summary,
+                heat_score=hot_num,
+                heat_label=hot_lbl,
             )
         )
         if len(items) >= limit:
@@ -506,6 +512,9 @@ def parse_baidu_hot(payload: dict, limit: int = 12, ai_only: bool = False) -> li
             continue
         if ai_only and not _matches_ai(f"{title} {desc}"):
             continue
+        hot_raw = str(row.get("hotScore") or "").strip()
+        hot_num = int(re.sub(r"[^\d]", "", hot_raw)) if re.search(r"\d", hot_raw) else 0
+        hot_lbl = f"百度热搜指数{hot_num / 10000:.1f}万" if hot_num >= 10000 else (f"百度热搜指数{hot_num}" if hot_num else "")
         items.append(
             NewsItem(
                 source="百度实时热搜",
@@ -513,6 +522,8 @@ def parse_baidu_hot(payload: dict, limit: int = 12, ai_only: bool = False) -> li
                 url=url,
                 published="实时热搜",
                 summary=desc or "百度实时热搜上榜话题",
+                heat_score=hot_num,
+                heat_label=hot_lbl,
             )
         )
         if len(items) >= limit:
@@ -547,6 +558,8 @@ def parse_thepaper_hot(payload: dict, limit: int = 10, ai_only: bool = False) ->
         pub = str(row.get("pubTimeNew") or row.get("pubTime") or "实时").strip()
         node_name = str((row.get("nodeInfo") or {}).get("name") or "澎湃热榜").strip()
         interactions = str(row.get("interactionNum") or "").strip()
+        inter_num = int(re.sub(r"[^\d]", "", interactions)) if re.search(r"\d", interactions) else 0
+        inter_lbl = f"澎湃互动{inter_num}" if inter_num > 0 else ""
         summary = f"栏目：{node_name}" + (f"，评论互动：{interactions}" if interactions else "")
         items.append(
             NewsItem(
@@ -555,6 +568,8 @@ def parse_thepaper_hot(payload: dict, limit: int = 10, ai_only: bool = False) ->
                 url=f"https://www.thepaper.cn/newsDetail_forward_{cont_id}",
                 published=pub,
                 summary=summary,
+                heat_score=inter_num,
+                heat_label=inter_lbl,
             )
         )
         if len(items) >= limit:
