@@ -1,0 +1,26 @@
+name: Toutiao daily comparison
+on:
+  workflow_dispatch:
+  schedule:
+    # 07:05, 14:35 and 22:35 BJT, no publishing credentials or model calls.
+    - cron: '5 23 * * *'
+    - cron: '35 6,14 * * *'
+  push:
+    paths: ['data/metrics/**/*.csv']
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: desk-read-only
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests
+      - name: Compare published posts of equal age
+        run: python3 -m src.daily_report >> "$GITHUB_STEP_SUMMARY"

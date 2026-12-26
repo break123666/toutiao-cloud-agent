@@ -69,13 +69,12 @@ def append_iteration_log(event: dict[str, Any], log_dir: Path = ITERATION_LOG_DI
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
     return log_path
 
-DAILY_TARGET_TOTAL = 40
-DAILY_HARD_CAP = 60
-DAILY_LONG_TARGET = 24
-DAILY_FLASH_TARGET = 16
-SPRINT_TARGET_TOTAL = 52
-SPRINT_LONG_TARGET = 30
-SPRINT_FLASH_TARGET = 22
+DAILY_LONG_TARGET = DAILY_FLASH_TARGET = 4
+DAILY_HARD_CAP = DAILY_TARGET_TOTAL = DAILY_LONG_TARGET + DAILY_FLASH_TARGET
+# Compatibility for old CLI clients. No expansion under any status.
+SPRINT_TARGET_TOTAL = DAILY_TARGET_TOTAL
+SPRINT_LONG_TARGET = DAILY_LONG_TARGET
+SPRINT_FLASH_TARGET = DAILY_FLASH_TARGET
 LEDGER_HOT_LIMIT = 1500
 
 VIRAL_MIN_READS = 10000
@@ -108,6 +107,7 @@ METRICS_FIELDNAMES: tuple[str, ...] = (
     "updated_by",
     "strategy_bucket",
     "toutiao_content_id", "published_at", "measured_at", "published_title",
+    "direction", "angle", "cover_type",
 )
 
 
@@ -116,17 +116,8 @@ def post_day_dir(posts_dir: Path, date_str: str) -> Path:
     month_str = date_str[:7]
     return posts_dir / month_str / date_str
 
-LONG_SLOTS: tuple[tuple[int, int], ...] = (
-    (9, 0), (9, 30), (10, 0), (10, 30), (11, 0), (11, 30),
-    (12, 0), (12, 30), (13, 0), (13, 30), (14, 0), (14, 30),
-    (15, 0), (15, 30), (16, 0), (16, 30), (17, 0), (17, 30),
-    (18, 0), (18, 30), (19, 0), (19, 30), (20, 0), (20, 30),
-)
-FLASH_SLOTS: tuple[tuple[int, int], ...] = (
-    (7, 20), (8, 20), (9, 20), (10, 20), (11, 20), (12, 20),
-    (13, 20), (14, 20), (15, 20), (16, 20), (17, 20), (18, 20),
-    (19, 20), (20, 20), (21, 20), (22, 20),
-)
+LONG_SLOTS = ((9,0), (12,0), (17,0), (20,0))
+FLASH_SLOTS = ((7,20), (10,20), (14,20), (18,20))
 
 
 def _parse_int_metric(val: str) -> int | None:
@@ -235,10 +226,6 @@ def save_sprint_status(status: dict[str, Any], path: Path = SPRINT_STATUS_PATH) 
 
 
 def effective_daily_targets(date_str: str, path: Path = SPRINT_STATUS_PATH) -> tuple[int, int, int]:
-    """Return (total_target, long_target, flash_target), auto-expanded when 16:00 viral sprint is active."""
-    st = load_sprint_status(date_str, path=path)
-    if st.get("sprint_active"):
-        return SPRINT_TARGET_TOTAL, SPRINT_LONG_TARGET, SPRINT_FLASH_TARGET
     return DAILY_TARGET_TOTAL, DAILY_LONG_TARGET, DAILY_FLASH_TARGET
 
 
@@ -359,11 +346,13 @@ def sync_metrics_row(entry: dict[str, Any], metrics_dir: Path = METRICS_DIR) -> 
     csv_path = metrics_dir / f"{month_str}.csv"
 
     rows: list[dict[str, str]] = []
+    columns = list(METRICS_FIELDNAMES)
     if csv_path.exists():
-        with csv_path.open("r", encoding="utf-8", newline="") as f:
+        with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f)
+            columns.extend(k for k in reader.fieldnames or [] if k not in columns)
             for row in reader:
-                rows.append({k: (row.get(k) or "") for k in METRICS_FIELDNAMES})
+                rows.append({k: (row.get(k) or "") for k in columns})
 
     issue_url = str(entry.get("issue_url") or "").strip()
     issue_num = _extract_issue_number(issue_url)
@@ -397,10 +386,12 @@ def sync_metrics_row(entry: dict[str, Any], metrics_dir: Path = METRICS_DIR) -> 
     if not matched:
         new_row = {k: "" for k in METRICS_FIELDNAMES}
         new_row.update(meta_updates)
+        for k in ("direction","angle","structure_type"):
+            new_row[k] = entry.get(k) or ""
         rows.append(new_row)
 
     with csv_path.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(METRICS_FIELDNAMES))
+        writer = csv.DictWriter(f, fieldnames=columns)
         writer.writeheader()
         writer.writerows(rows)
 

@@ -1,17 +1,11 @@
 {
   "date": "2026-12-26",
-  "mode": "sprint",
-  "sprint_active": true,
-  "manual_sprint": true,
-  "winner_title": "",
-  "winner_issue": "",
-  "rising_title": "",
-  "rising_issue": "",
-  "strategy_bucket": "evergreen_pain",
-  "strategy_name": "C·常青民生老痛点（不靠新闻随时打）",
-  "strategy_guidance": "直击 30-55 岁常青贴身痛点（物业车位、医保社保养老账、油电保费5年账、商超消费溢价、中年照护与实体职场），靠实账与强立场拉爆评论。",
+  "mode": "watch",
+  "sprint_active": false,
+  "manual_sprint": false,
+  "manual_override": false,
   "hourly_snapshot": {
-    "checked_hour_bjt": 15,
+    "checked_hour_bjt": 16,
     "total_rows": 23,
     "published_count": 13,
     "measured_count": 13,
@@ -21,8 +15,14 @@
     "complete_count": 13,
     "coverage": "complete"
   },
-  "reason": "手动冲刺，完整回填 13/13，不据此判断当日表现。",
-  "updated_at": "2026-12-26T15:44:12+08:00",
-  "manual_override": true,
-  "trigger_source": "manual"
+  "trigger_source": "auto_watch",
+  "winner_title": "",
+  "winner_issue": "",
+  "rising_title": "",
+  "rising_issue": "",
+  "strategy_bucket": "fallen_bluechip",
+  "strategy_name": "D·昔日大牛股跌落神坛（强反差复盘）",
+  "strategy_guidance": "只用于复盘，不加量，不自动追稿。",
+  "reason": "台账已标发布 13 条，完整读数 13 条。只观察，每日上限4长4微。",
+  "updated_at": "2026-12-26T16:13:46+08:00"
 }

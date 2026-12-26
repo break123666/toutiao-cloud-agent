@@ -31,29 +31,11 @@ BJT = timezone(timedelta(hours=8))
 
 
 def infer_long_track(now_bjt: datetime) -> str:
-    # 每日 24 篇长文（09:00–20:30 每半小时 1 篇，与 16 篇微头条合计 40 篇/天，硬上限 60 篇）：
-    # 现阶段核心策略：广测试、多撒网、打垂直；专业财经/股市/行业分析控制在 ~10%，绝不提前给账号定性：
-    # 2 篇/天  -> stock（09:30, 15:00：与 2 篇微头条合计 4/40 = 10% 专业财经与白马股复盘少量测试）
-    # 2 篇/天  -> ai   （14:00, 20:00：大众可感知的科技与生活变化）
-    # 20 篇/天 -> hot  （80% 广测试主力：全面覆盖 30-60 岁普通人真实兴趣——家庭生活/社保养老/医疗照护/子女教育/买车出行/社区居住/普通人生意与物价/中年职场/社会热点真案）
-    is_half_slot = now_bjt.minute >= 28
-    if (now_bjt.hour == 9 and is_half_slot) or (now_bjt.hour == 15 and not is_half_slot):
-        return "stock"
-    if now_bjt.hour in (14, 20) and not is_half_slot:
-        return "ai"
-    return "hot"
+    return "stock" if now_bjt.hour == 9 and now_bjt.weekday() < 5 else "hot"
 
 
 def infer_flash_track(now_bjt: datetime) -> str:
-    # 每日 16 篇热点微头条（07:20–22:20 每小时 1 篇，与 24 篇长文合计 40 篇/天）：
-    # 2 篇/天  -> stock（09:20, 15:20：与 2 篇长文合计每日 4/40 = 10% 专业财经少量测试）
-    # 2 篇/天  -> ai   （10:20, 20:20：大众秒懂科技与生活热点）
-    # 12 篇/天 -> hot  （30-60 岁普通人广测试高互动短评主力）
-    if now_bjt.hour in (9, 15):
-        return "stock"
-    if now_bjt.hour in (10, 20):
-        return "ai"
-    return "hot"
+    return "ai" if now_bjt.hour == 18 else "hot"
 
 
 def load_viral_playbook(path: Path = PLAYBOOK_PATH, max_chars: int = 2600) -> str:
@@ -93,6 +75,9 @@ def run(
     ignore_daily_cap: bool = False,
     sprint_only: bool = False,
 ) -> Path | None:
+    if not dry_run or sprint_only:
+        print("[main] Old producers are retired. Only the Antigravity desk delivers selected drafts.")
+        return None
     cfg = load_config()
     now_bjt = datetime.now(BJT)
     date_str = now_bjt.strftime("%Y-%m-%d")

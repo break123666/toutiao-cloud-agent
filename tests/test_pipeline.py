@@ -91,11 +91,11 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertNotIn("var x=1", body)
 
     def test_slot_id_matches_between_local_and_cloud_offset(self) -> None:
-        self.assertEqual(len(LONG_SLOTS), 24)
-        self.assertEqual(len(FLASH_SLOTS), 16)
+        self.assertEqual(len(LONG_SLOTS), 4)
+        self.assertEqual(len(FLASH_SLOTS), 4)
         self.assertEqual(len(LONG_SLOTS) + len(FLASH_SLOTS), DAILY_TARGET_TOTAL)
-        self.assertEqual(DAILY_TARGET_TOTAL, 40)
-        self.assertEqual(DAILY_HARD_CAP, 60)
+        self.assertEqual(DAILY_TARGET_TOTAL, 8)
+        self.assertEqual(DAILY_HARD_CAP, 8)
 
         local_slot = compute_slot_id("long", datetime(2026, 12, 25, 9, 0, tzinfo=BJT))
         cloud_slot = compute_slot_id("long", datetime(2026, 12, 25, 9, 15, tzinfo=BJT))
@@ -104,10 +104,8 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertEqual(local_slot, cloud_slot)
         self.assertEqual(local_slot, delayed_cloud)
 
-        half_local = compute_slot_id("long", datetime(2026, 12, 25, 9, 30, tzinfo=BJT))
-        half_cloud = compute_slot_id("long", datetime(2026, 12, 25, 9, 45, tzinfo=BJT))
-        self.assertEqual(half_local, "2026-12-25:long:0930")
-        self.assertEqual(half_local, half_cloud)
+        noon = compute_slot_id("long", datetime(2026, 12, 25, 12, 0, tzinfo=BJT))
+        self.assertEqual(noon, "2026-12-25:long:12")
 
         flash_local = compute_slot_id("flash", datetime(2026, 12, 25, 14, 20, tzinfo=BJT))
         flash_cloud = compute_slot_id("flash", datetime(2026, 12, 25, 14, 35, tzinfo=BJT))
@@ -309,45 +307,19 @@ class TestToutiaoCloudAgent(unittest.TestCase):
             self.assertFalse(check(prefix+"yes,0,22,")["sprint_active"])
             st = check((prefix+"yes,0,0,0\n")*2)
             self.assertEqual(st["hourly_snapshot"]["measured_count"], 1)
-            self.assertTrue(st["sprint_active"])
-            self.assertEqual(st["trigger_source"], "auto_metrics_16h")
+            self.assertFalse(st["sprint_active"])
+            self.assertEqual(st["trigger_source"], "auto_watch")
             self.assertFalse(st["manual_override"])
             blocked = check(prefix+"yes,,,")
             self.assertFalse(blocked["sprint_active"])
             self.assertEqual(blocked["trigger_source"], "auto_blocked_missing_or_partial_metrics")
 
     def test_track_schedule_inference(self) -> None:
-        # 24 long slots = 20 hot + 2 stock + 2 ai (~10% finance/stock wide-test ratio)
-        ai_long_count = sum(
-            1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "ai"
-        )
-        stock_long_count = sum(
-            1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "stock"
-        )
-        hot_long_count = sum(
-            1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "hot"
-        )
-        self.assertEqual(ai_long_count, 2)
-        self.assertEqual(stock_long_count, 2)
-        self.assertEqual(hot_long_count, 20)
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 9, 30, tzinfo=BJT)), "stock")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 15, 0, tzinfo=BJT)), "stock")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 14, 0, tzinfo=BJT)), "ai")
-        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 19, 0, tzinfo=BJT)), "hot")
-
-        # 16 flash slots = 12 hot + 2 stock + 2 ai (total stock = 4/40 = 10%)
-        ai_flash_count = sum(
-            1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "ai"
-        )
-        stock_flash_count = sum(
-            1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "stock"
-        )
-        hot_flash_count = sum(
-            1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "hot"
-        )
-        self.assertEqual(ai_flash_count, 2)
-        self.assertEqual(stock_flash_count, 2)
-        self.assertEqual(hot_flash_count, 12)
+        self.assertEqual([infer_long_track(datetime(2026,12,24,h,m,tzinfo=BJT)) for h,m in LONG_SLOTS],
+                         ["stock","hot","hot","hot"])
+        self.assertEqual([infer_flash_track(datetime(2026,12,24,h,m,tzinfo=BJT)) for h,m in FLASH_SLOTS],
+                         ["hot","hot","hot","ai"])
+        self.assertEqual(infer_long_track(datetime(2026,12,27,9,0,tzinfo=BJT)), "hot")
 
     def test_load_viral_playbook(self) -> None:
         from pathlib import Path
@@ -364,10 +336,10 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             sprint_file = root / "sprint_status.json"
-            self.assertEqual(effective_daily_targets("2026-12-26", path=sprint_file), (40, 24, 16))
+            self.assertEqual(effective_daily_targets("2026-12-26", path=sprint_file), (8, 4, 4))
             self.assertIsNone(check_day_viral_hit("2026-12-26", metrics_dir=root / "metrics"))
 
-            # Activate 16:00 sprint -> targets expand automatically
+            # Activate 16:00 sprint -> stale file cannot expand targets
             save_sprint_status(
                 {"date": "2026-12-26", "mode": "sprint", "sprint_active": True, "winner_title": ""},
                 path=sprint_file,
@@ -376,8 +348,8 @@ class TestToutiaoCloudAgent(unittest.TestCase):
                 effective_daily_targets("2026-12-26", path=sprint_file),
                 (SPRINT_TARGET_TOTAL, SPRINT_LONG_TARGET, SPRINT_FLASH_TARGET),
             )
-            # Next day resets cleanly back to normal 40
-            self.assertEqual(effective_daily_targets("2026-12-27", path=sprint_file), (40, 24, 16))
+            # Next day resets cleanly back to normal 8
+            self.assertEqual(effective_daily_targets("2026-12-27", path=sprint_file), (8, 4, 4))
             self.assertFalse(load_sprint_status("2026-12-27", path=sprint_file)["sprint_active"])
 
             # Simulate Muse recording a viral hit in metrics CSV
@@ -430,25 +402,25 @@ class TestToutiaoCloudAgent(unittest.TestCase):
             self.assertNotEqual(st["strategy_bucket"], b1)
             self.assertFalse(st["sprint_active"])
 
-            # 3) Manual sprint triggered early -> preserved on next hourly check before 16:00
+            # 3) Legacy manual sprint ignored on next hourly check before 16:00
             st = update_sprint_mode("2026-12-26", force_mode="sprint", now_hour_bjt=14, metrics_dir=metrics_dir, sprint_path=sprint_file, log_dir=log_dir)
-            self.assertEqual(st["mode"], "sprint")
-            self.assertTrue(st["sprint_active"])
+            self.assertEqual(st["mode"], "rising")
+            self.assertFalse(st["sprint_active"])
             st = update_sprint_mode("2026-12-26", now_hour_bjt=15, metrics_dir=metrics_dir, sprint_path=sprint_file, log_dir=log_dir)
-            self.assertEqual(st["mode"], "sprint")
-            self.assertTrue(st["sprint_active"])
+            self.assertEqual(st["mode"], "rising")
+            self.assertFalse(st["sprint_active"])
 
-            # 4) 16:00 without viral hit -> auto sprint even from clean state
+            # 4) 16:00 without viral hit -> no automatic expansion
             sprint_file.unlink()
             st = update_sprint_mode("2026-12-26", now_hour_bjt=16, metrics_dir=metrics_dir, sprint_path=sprint_file, log_dir=log_dir)
-            self.assertEqual(st["mode"], "sprint")
-            self.assertTrue(st["sprint_active"])
+            self.assertEqual(st["mode"], "rising")
+            self.assertFalse(st["sprint_active"])
 
             # 5) Viral hit logged by Muse at ANY hour -> flips immediately to followup
             write_rows([{"issue_number": "40", "date": "2026-12-26", "title": "隆基复盘", "published_to_toutiao": "yes", "impressions": "78000", "reads": "14800", "comments": "88"}])
             st = update_sprint_mode("2026-12-26", now_hour_bjt=12, metrics_dir=metrics_dir, sprint_path=sprint_file, log_dir=log_dir)
             self.assertEqual(st["mode"], "followup")
-            self.assertTrue(st["sprint_active"])
+            self.assertFalse(st["sprint_active"])
             self.assertEqual(st["winner_issue"], "40")
 
             # 6) Weekly deep review report joins metrics + iteration log + model leaderboard

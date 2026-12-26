@@ -30,9 +30,9 @@ BJT = timezone(timedelta(hours=8))
 
 def _sync_to_github(slot_id: str, post_rel_path: str) -> None:
     cmds = [
-        ["git", "pull", "--rebase", "origin", "main"],
-        ["git", "add", "data/ledger.json", "data/archive", "data/metrics", "data/iteration_log", post_rel_path],
+        ["git", "add", "data/ledger.json", "data/archive", "data/metrics/" + slot_id[:7] + ".csv", post_rel_path],
         ["git", "commit", "-m", f"chore: publish {slot_id} by local Antigravity"],
+        ["git", "pull", "--rebase", "origin", "main"],
         ["git", "push", "origin", "main"],
     ]
     for cmd in cmds:
@@ -41,8 +41,7 @@ def _sync_to_github(slot_id: str, post_rel_path: str) -> None:
             if "nothing to commit" in (proc.stdout + proc.stderr).lower():
                 continue
             print(f"[publish_local] git step warning ({' '.join(cmd)}): {proc.stderr.strip()}")
-            if cmd[1] == "push":
-                raise RuntimeError(f"git push failed: {proc.stderr.strip()}")
+            raise RuntimeError(f"git {cmd[1]} failed: {proc.stderr.strip()}")
 
 
 def publish_local(
@@ -60,6 +59,10 @@ def publish_local(
     ignore_daily_cap: bool = False,
     strategy_bucket: str = "",
     model_tag: str = "antigravity",
+    desk_slot: str = "",
+    direction: str = "",
+    angle: str = "",
+    structure_type: str = "",
 ) -> Path | None:
     cfg = load_config()
     now_bjt = datetime.now(BJT)
@@ -72,17 +75,23 @@ def publish_local(
         resolved_track = track
 
     if not dry_run:
+        if not desk_slot or not desk_slot.startswith(f"{date_str}:{mode}:desk") or date_str < "2026-12-27":
+            print("[publish_local] Old schedules disabled. Use the curated desk queue.")
+            return None
+        slot_id = desk_slot
         if push_git:
-            subprocess.run(["git", "pull", "--rebase", "origin", "main"], cwd=ROOT_DIR, capture_output=True)
+            subprocess.run(["git", "pull", "--ff-only", "origin", "main"], cwd=ROOT_DIR, check=True, capture_output=True)
         ledger = load_ledger(LEDGER_PATH)
         total_today, long_today, flash_today = count_day_entries(ledger, date_str)
         total_target, long_target, flash_target = effective_daily_targets(date_str)
-        if not ignore_daily_cap and total_today >= DAILY_HARD_CAP:
+        if any(e.get("slot_id") == slot_id for e in ledger["entries"]):
+            return None
+        if total_today >= DAILY_HARD_CAP:
             raise RuntimeError(
                 f"Daily hard cap reached ({total_today}/{DAILY_HARD_CAP} on {date_str}); "
                 "refusing to publish more posts today to avoid content flooding."
             )
-        if respect_daily_target:
+        if total_today < DAILY_HARD_CAP:
             if total_today >= total_target:
                 print(
                     f"[publish_local] Daily target reached ({total_today}/{total_target} on {date_str}). "
@@ -187,6 +196,7 @@ def publish_local(
         )
         ledger["entries"][-1]["issue_url"] = issue_url
         entry = ledger["entries"][-1]
+        entry.update(direction=direction,angle=angle,structure_type=structure_type)
         save_ledger(LEDGER_PATH, ledger)
         append_archive_entry(entry)
         sync_metrics_row(entry)

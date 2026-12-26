@@ -68,14 +68,14 @@ def check_draft_quality(*, mode: str, track: str, title: str, body: str) -> list
     if mode == "long":
         if len(compact_body) < 1100:
             issues.append(f"长文正文偏单薄（仅 {len(compact_body)} 字 < 1100 字），缺少深度展开")
-        if len(numbers) < 4:
+        if track == "stock" and len(numbers) < 4:
             issues.append(f"长文硬数据不足（仅 {len(numbers)} 处数字），疑似空心口水稿")
     else:
         if len(compact_body) < 200:
             issues.append(f"微头条过短（仅 {len(compact_body)} 字），干货不足")
         elif len(compact_body) > 680:
             issues.append(f"微头条偏啰嗦（{len(compact_body)} 字 > 680 字），请砍水分")
-        if len(numbers) < 2:
+        if track == "stock" and len(numbers) < 2:
             issues.append(f"微头条缺少具体数字抓手（仅 {len(numbers)} 处数字）")
         first_para = re.split(r"\n\s*\n", clean_body, maxsplit=1)[0].strip()
         if len(re.sub(r"\s+", "", first_para)) > 140:
