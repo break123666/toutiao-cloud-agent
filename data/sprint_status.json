@@ -7,11 +7,11 @@
   "winner_issue": "",
   "rising_title": "",
   "rising_issue": "",
-  "strategy_bucket": "lingering_hot",
-  "strategy_name": "B·余温热点换切角（3-15天未散大事件）",
-  "strategy_guidance": "挑选最近 3-15 天全网仍在吵、情绪没散的大热点，避开已经被写烂的正面通稿，专切一个被忽略的细分群体或隐藏账本。",
+  "strategy_bucket": "evergreen_pain",
+  "strategy_name": "C·常青民生老痛点（不靠新闻随时打）",
+  "strategy_guidance": "直击 30-55 岁常青贴身痛点（物业车位、医保社保养老账、油电保费5年账、商超消费溢价、中年照护与实体职场），靠实账与强立场拉爆评论。",
   "hourly_snapshot": {
-    "checked_hour_bjt": 12,
+    "checked_hour_bjt": 14,
     "total_rows": 15,
     "published_count": 0,
     "measured_count": 0,
@@ -19,6 +19,6 @@
     "max_impressions": 0,
     "max_comments": 0
   },
-  "reason": "12:00 每小时巡检仍未命中爆款（最高阅读=0 / 展现=0 / 评论=0），自动轮转至「B·余温热点换切角（3-15天未散大事件）」冲刺加量（目标 52 篇，硬上限 60 篇）",
-  "updated_at": "2026-12-26T12:52:44+08:00"
+  "reason": "14:00 每小时巡检仍未命中爆款（最高阅读=0 / 展现=0 / 评论=0），自动轮转至「C·常青民生老痛点（不靠新闻随时打）」冲刺加量（目标 52 篇，硬上限 60 篇）",
+  "updated_at": "2026-12-26T14:21:55+08:00"
 }
