@@ -81,7 +81,7 @@ def review(root, day=None):
                     eligible.append((t,a))
             if eligible:
                 t,a=min(eligible,key=lambda x:x[0])
-                z={k:r.get(k) for k in ['strategy_bucket','title','mode','issue_number','published_at','direction','angle','structure_type','cover_type','published_title']}
+                z={k:r.get(k) for k in ['mode','issue_number','published_at','direction','angle','structure_type','cover_type','published_title']}
                 z.update({k:a.get(k) or None for k in 'impressions reads ctr new_followers completion_rate comments measured_at'.split()})
                 groups[(p.date().isoformat(),r.get('mode') or '未知')].append(z)
         out[str(hours)+'小时_按北京发布日期与体裁']=[dict(日期=d,体裁=m,汇总=stats(g),作品=g) for (d,m),g in sorted(groups.items())]
