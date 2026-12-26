@@ -915,6 +915,22 @@
       "emailed": false,
       "strategy_bucket": "fresh_hot",
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/61"
+    },
+    {
+      "created_at": "2026-12-26T15:43:59+08:00",
+      "slot_id": "2026-12-26:flash:15",
+      "author": "local-antigravity",
+      "mode": "flash",
+      "track": "hot",
+      "topic": "2026年底三年期定存约1.55%下50-60岁老人守住养老本金提醒",
+      "title": "定存利率剩1.55%，60岁养老钱咋放",
+      "source_urls": [
+        "https://www.thepaper.cn"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/flash/1543-定存利率剩1-55-60岁养老钱咋放.md",
+      "emailed": false,
+      "strategy_bucket": "evergreen_pain",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/62"
     }
   ]
 }
