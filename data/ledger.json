@@ -749,6 +749,23 @@
       "emailed": false,
       "strategy_bucket": "fallen_bluechip",
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/47"
+    },
+    {
+      "created_at": "2026-12-26T12:24:16+08:00",
+      "slot_id": "2026-12-26:long:12",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "299元和2999元羽绒服差在哪，新国标GB/T14272-2021绒子含量充绒量与边际效用拆账",
+      "title": "299和2999的羽绒服差在哪？拆开吊牌算清这笔账",
+      "source_urls": [
+        "https://www.news.cn",
+        "https://www.xinhuanet.com"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/articles/1224-299和2999的羽绒服差在哪-拆开吊牌算清这笔账.md",
+      "emailed": false,
+      "strategy_bucket": "evergreen_pain",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/49"
     }
   ]
 }
