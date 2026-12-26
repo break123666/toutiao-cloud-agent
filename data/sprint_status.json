@@ -7,20 +7,22 @@
   "winner_issue": "",
   "rising_title": "",
   "rising_issue": "",
-  "strategy_bucket": "evergreen_pain",
-  "strategy_name": "C·常青民生老痛点（不靠新闻随时打）",
-  "strategy_guidance": "直击 30-55 岁常青贴身痛点（物业车位、医保社保养老账、油电保费5年账、商超消费溢价、中年照护与实体职场），靠实账与强立场拉爆评论。",
+  "strategy_bucket": "fallen_bluechip",
+  "strategy_name": "D·昔日大牛股跌落神坛（强反差复盘）",
+  "strategy_guidance": "专攻人人听过的昔日超级白马股/行业茅：峰值市值 vs 现值、巅峰股价 vs 现价、财报变脸与商业护城河崩塌的硬核复盘（严禁荐股/预测点位/买卖建议）。",
   "hourly_snapshot": {
     "checked_hour_bjt": 15,
     "total_rows": 18,
-    "published_count": 2,
-    "measured_count": 2,
+    "published_count": 13,
+    "measured_count": 13,
     "max_reads": 185,
     "max_impressions": 1869,
     "max_comments": 2,
-    "complete_count": 1,
-    "coverage": "partial"
+    "complete_count": 13,
+    "coverage": "complete"
   },
-  "reason": "手动冲刺，完整回填 1/2，不据此判断当日表现。",
-  "updated_at": "2026-12-26T15:02:28+08:00"
+  "reason": "手动冲刺，完整回填 13/13，不据此判断当日表现。",
+  "updated_at": "2026-12-26T15:05:19+08:00",
+  "manual_override": true,
+  "trigger_source": "manual"
 }
