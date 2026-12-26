@@ -602,6 +602,23 @@
       "output_file": "posts/2026-12/2026-12-26/flash/0923-娃哈哈停工僵持-没书面方案员工拒复工.md",
       "emailed": false,
       "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/37"
+    },
+    {
+      "created_at": "2026-12-26T10:07:02+08:00",
+      "slot_id": "2026-12-26:long:10",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "ai",
+      "topic": "可录音定位AI智能工牌蔓延4S店大药房与二手回收门店，引发员工扣薪800多及顾客隐私争议",
+      "title": "忘戴AI工牌被扣800多，进药房买药也被录？",
+      "source_urls": [
+        "https://www.bjnews.com.cn/detail/1798105077129947.html",
+        "https://guancha.gmw.cn/2026-12/25/content_39175539.htm",
+        "https://www.thepaper.cn/newsDetail_forward_34409610"
+      ],
+      "output_file": "posts/2026-12/2026-12-26/articles/1006-忘戴AI工牌被扣800多-进药房买药也被录.md",
+      "emailed": false,
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/38"
     }
   ]
 }
