@@ -158,5 +158,126 @@
     "impressions": 483,
     "reads": 2,
     "group": "comparison"
+  },
+  {
+    "case_type": "external_same_account_30d_comparison",
+    "status": "candidate",
+    "source": "豆包2026-12-26联网检索（待逐条人工核验）",
+    "account_name": "苗京京",
+    "positioning": "宁夏宝妈，微头条情感生活流，一句一行的“京京体”，日更约6-10条",
+    "profile_url": "未知",
+    "format": "微头条",
+    "high_post": {
+      "title": "该团圆的，终究会团圆",
+      "url": "未知",
+      "published_at": "未知（第三方拆解文发布于2025-10-27）",
+      "reads": "第三方文章称9.3亿阅读，需人工核验",
+      "comments": "未知",
+      "likes": "未知"
+    },
+    "normal_post": {
+      "title": "狗运输（老乡群里找人捎狗回老家）",
+      "url": "https://weitoutiao.zjurl.cn/rogue/topic_share/?concern_id=1861628287406107&prevent_activate=1",
+      "published_at": "10月06日（年份未标注，页面抓取于2026-12-16）",
+      "reads": "未知",
+      "comments": "未知",
+      "likes": "未知"
+    },
+    "comparison_insight": "爆款写全民共感的团圆亲情、细节画面密集；普通篇只写个人好恶、围观门槛高，说明微头条爆点在“人人能代入的家庭情绪”而非单点趣事。",
+    "pending_checks": [
+      "打开头条App搜苗京京主页核实粉丝数与《团圆》原文链接、真实阅读量",
+      "核实9.3亿阅读说法的原始出处",
+      "对比两篇评论区条数差"
+    ]
+  },
+  {
+    "case_type": "external_same_account_30d_comparison",
+    "status": "candidate",
+    "source": "豆包2026-12-26联网检索（待逐条人工核验）",
+    "account_name": "墨香看世界",
+    "positioning": "商业公司兴衰拆解，长文为主，主打实名大品牌+经营数据复盘",
+    "profile_url": "未知",
+    "format": "长文",
+    "high_post": {
+      "title": "年营收近630亿，关店超60%，西贝是如何把一手好牌打烂的？",
+      "url": "http://m.toutiao.com/group/7708565554759467530/",
+      "published_at": "未知（搜索快照显示发文时间未标注，内容引用2026年12月数据）",
+      "reads": "未知",
+      "comments": "未知",
+      "likes": "未知"
+    },
+    "normal_post": {
+      "title": "未知",
+      "url": "未知",
+      "published_at": "未知",
+      "reads": "未知",
+      "comments": "未知",
+      "likes": "未知"
+    },
+    "comparison_insight": "高互动篇把“630亿营收、关店超60%、一碗面63元”等硬数字和大众吃过的品牌绑死，标题自带落差；需对比其无大牌、无峰值数字的普通篇验证该规律。",
+    "pending_checks": [
+      "头条搜索该号主页，取近30天阅读/评论最低的一篇同体裁长文",
+      "补全主页链接与两篇真实发布日期、互动数"
+    ]
+  },
+  {
+    "case_type": "external_same_account_30d_comparison",
+    "status": "candidate",
+    "source": "豆包2026-12-26联网检索（待逐条人工核验）",
+    "account_name": "贝果财经",
+    "positioning": "财经媒体号，上市公司财报与行业复盘长文，数据密度高",
+    "profile_url": "未知",
+    "format": "长文",
+    "high_post": {
+      "title": "东方雨虹，被房地产“灌醉”了",
+      "url": "http://m.toutiao.com/group/7701851575806853674/",
+      "published_at": "未知（快照显示发文时间未标注，引用2026年三季报数据）",
+      "reads": "未知",
+      "comments": "未知",
+      "likes": "未知"
+    },
+    "normal_post": {
+      "title": "未知",
+      "url": "未知",
+      "published_at": "未知",
+      "reads": "未知",
+      "comments": "未知",
+      "likes": "未知"
+    },
+    "comparison_insight": "标题用拟人化“被灌醉”把首富坠落讲成故事，再用市值蒸发900亿、账期270天等数字坐实；待找一篇纯财报播报类普通篇对照“故事化标题”的点击差距。",
+    "pending_checks": [
+      "定位贝果财经头条主页并核实账号认证信息",
+      "取同号近30天一篇常规财报稿做对照并补互动数据"
+    ]
+  },
+  {
+    "case_type": "external_same_account_30d_comparison",
+    "status": "candidate",
+    "source": "豆包2026-12-26联网检索（待逐条人工核验）",
+    "account_name": "烟火人间观察录",
+    "positioning": "普通人创业与生活选题长文，擅长热点人物事件泼冷水式算账",
+    "profile_url": "未知",
+    "format": "长文",
+    "high_post": {
+      "title": "大二女生贷款200万开民宿：扒完细节，我劝普通家庭先别冲动",
+      "url": "http://m.toutiao.com/group/7668257277794583046/",
+      "published_at": "2026-07-30",
+      "reads": "未知",
+      "comments": "未知",
+      "likes": "未知"
+    },
+    "normal_post": {
+      "title": "未知",
+      "url": "未知",
+      "published_at": "未知",
+      "reads": "未知",
+      "comments": "未知",
+      "likes": "未知"
+    },
+    "comparison_insight": "蹭热搜人物但反向立论（先拆200万怎么贷出来的），用“劝普通家庭别冲动”精准锁定35-55岁家长读者；需补同号无热点依托的普通篇验证反差立论点。",
+    "pending_checks": [
+      "头条检索账号主页，补profile_url",
+      "选近30天一篇非热点长文做同体裁对照并记录阅读评论数"
+    ]
   }
 ]

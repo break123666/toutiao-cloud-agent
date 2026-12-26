@@ -11,7 +11,8 @@
       "FB-06",
       "FB-07",
       "FB-08"
-    ]
+    ],
+    "track_for_one_year": true
   },
   {
     "direction": "商业巨头",
@@ -19,7 +20,12 @@
     "candidate_ids": [
       "FB-14",
       "FB-15",
-      "FB-18"
+      "FB-18",
+      "FB-32"
+    ],
+    "track_for_one_year": true,
+    "next_update_triggers": [
+      "万辰季度财报、签约门店与会员数披露、鸣鸣很忙上市后首份财报"
     ]
   },
   {
@@ -29,7 +35,12 @@
       "FB-09",
       "FB-10",
       "FB-11",
-      "FB-12"
+      "FB-12",
+      "FB-34"
+    ],
+    "track_for_one_year": true,
+    "next_update_triggers": [
+      "高鑫零售中期/年度业绩公告、二改一门店落地数量"
     ]
   },
   {
@@ -38,7 +49,14 @@
     "candidate_ids": [
       "FB-17",
       "FB-19",
-      "FB-20"
+      "FB-20",
+      "FB-31",
+      "FB-40"
+    ],
+    "track_for_one_year": true,
+    "next_update_triggers": [
+      "永辉/步步高/中百季度财报、胖东来年度销售额、调改门店闭店公告",
+      "瑞幸季度财报门店与联营商政策、挪瓦等加盟品牌扩张数据"
     ]
   },
   {
@@ -46,14 +64,30 @@
     "refresh_on": "门店调整、加盟成本变化",
     "candidate_ids": [
       "FB-13",
-      "FB-16"
+      "FB-16",
+      "FB-39",
+      "FB-41",
+      "FB-42"
+    ],
+    "track_for_one_year": true,
+    "next_update_triggers": [
+      "中国服装协会半年报、双11/618退货率统计、平台运费险规则调整、邮政局逆向件数据",
+      "各品牌官方加盟页费用调整、上市公司招股书与年报分部数据",
+      "窄门餐眼季度门店数据、蜜雪/霸王茶姬/奈雪财报同店指标"
     ]
   },
   {
     "direction": "就业与收入",
     "refresh_on": "薪酬政策、招聘数据",
     "candidate_ids": [
-      "FB-29"
+      "FB-29",
+      "FB-35",
+      "FB-36"
+    ],
+    "track_for_one_year": true,
+    "next_update_triggers": [
+      "中国新就业形态研究中心年度报告、美团研究院年度骑手收入数据",
+      "职业伤害保障全国扩面进展、各地社保补贴政策、平台参保人数季度披露"
     ]
   },
   {
@@ -61,7 +95,12 @@
     "refresh_on": "缴费口径、医保政策调整",
     "candidate_ids": [
       "FB-27",
-      "FB-28"
+      "FB-28",
+      "FB-44"
+    ],
+    "track_for_one_year": true,
+    "next_update_triggers": [
+      "国家医保局月度/年度运行数据、医保药品目录调整、异地结算人次季度通报"
     ]
   },
   {
@@ -71,26 +110,49 @@
       "FB-23",
       "FB-24",
       "FB-25"
-    ]
+    ],
+    "track_for_one_year": true
   },
   {
     "direction": "城市经济",
     "refresh_on": "地方统计与商业地产季报",
     "candidate_ids": [
-      "FB-26"
+      "FB-26",
+      "FB-38"
+    ],
+    "track_for_one_year": true,
+    "next_update_triggers": [
+      "各地春风行动招聘数据、县域产业园区投产与用工新闻、统计局季度就业数据"
     ]
   },
   {
     "direction": "消费与商业模式",
     "refresh_on": "家庭开支与税费变化",
     "candidate_ids": [
-      "FB-30"
+      "FB-30",
+      "FB-33",
+      "FB-37",
+      "FB-43"
+    ],
+    "track_for_one_year": true,
+    "next_update_triggers": [
+      "沃尔玛季度财报、山姆新店开业与签约项目、付费会员数披露",
+      "育娲人口年度报告更新、国家统计局居民消费支出季度数据、各地生育补贴政策",
+      "艾瑞/官方年度即时配送订单量、平台闪购战报与补贴政策调整"
     ]
   },
   {
     "direction": "金融案件",
     "refresh_on": "判决或监管通报",
-    "candidate_ids": []
+    "candidate_ids": [
+      "FB-45",
+      "FB-46"
+    ],
+    "track_for_one_year": true,
+    "next_update_triggers": [
+      "金融监管总局上海局后续行政处罚公示、消费金融公司季度罚单汇总",
+      "金融监管总局各分局月度行政处罚公开表、保险消费投诉通报"
+    ]
   },
   {
     "direction": "科技与财富",
@@ -98,6 +160,7 @@
     "candidate_ids": [
       "FB-21",
       "FB-22"
-    ]
+    ],
+    "track_for_one_year": true
   }
 ]

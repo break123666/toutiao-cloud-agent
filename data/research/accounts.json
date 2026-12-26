@@ -63,6 +63,53 @@
     "name": "苗京京",
     "status": "candidate",
     "source": "2026-12-26 对标调研",
-    "profile_url": null
+    "profile_url": null,
+    "positioning": "宁夏宝妈，微头条情感生活流，一句一行的“京京体”，日更约6-10条",
+    "format": "微头条",
+    "last_sampled_at": "2026-12-26",
+    "pending_checks": [
+      "打开头条App搜苗京京主页核实粉丝数与《团圆》原文链接、真实阅读量",
+      "核实9.3亿阅读说法的原始出处",
+      "对比两篇评论区条数差"
+    ]
+  },
+  {
+    "name": "墨香看世界",
+    "status": "candidate",
+    "source": "2026-12-26 豆包第2批宽搜同号对比",
+    "positioning": "商业公司兴衰拆解，长文为主，主打实名大品牌+经营数据复盘",
+    "format": "长文",
+    "profile_url": null,
+    "last_sampled_at": "2026-12-26",
+    "pending_checks": [
+      "头条搜索该号主页，取近30天阅读/评论最低的一篇同体裁长文",
+      "补全主页链接与两篇真实发布日期、互动数"
+    ]
+  },
+  {
+    "name": "贝果财经",
+    "status": "candidate",
+    "source": "2026-12-26 豆包第2批宽搜同号对比",
+    "positioning": "财经媒体号，上市公司财报与行业复盘长文，数据密度高",
+    "format": "长文",
+    "profile_url": null,
+    "last_sampled_at": "2026-12-26",
+    "pending_checks": [
+      "定位贝果财经头条主页并核实账号认证信息",
+      "取同号近30天一篇常规财报稿做对照并补互动数据"
+    ]
+  },
+  {
+    "name": "烟火人间观察录",
+    "status": "candidate",
+    "source": "2026-12-26 豆包第2批宽搜同号对比",
+    "positioning": "普通人创业与生活选题长文，擅长热点人物事件泼冷水式算账",
+    "format": "长文",
+    "profile_url": null,
+    "last_sampled_at": "2026-12-26",
+    "pending_checks": [
+      "头条检索账号主页，补profile_url",
+      "选近30天一篇非热点长文做同体裁对照并记录阅读评论数"
+    ]
   }
 ]
