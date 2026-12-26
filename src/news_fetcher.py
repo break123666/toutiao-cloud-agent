@@ -58,6 +58,25 @@ HOT_FEEDS: list[tuple[str, str]] = [
     ("36氪", "https://36kr.com/feed"),
 ]
 
+STOCK_FEEDS: list[tuple[str, str]] = [
+    (
+        "GoogleNews-白马股复盘-CN",
+        "https://news.google.com/rss/search?q=A%E8%82%A1+OR+%E7%99%BD%E9%A9%AC%E8%82%A1+OR+%E5%B8%82%E5%80%BC%E8%92%B8%E5%8F%91+OR+%E4%B8%9A%E7%BB%A9%E5%8F%98%E8%84%B8+OR+%E9%80%80%E5%B8%82+OR+%E9%9D%A2%E5%80%BC%E9%80%80%E5%B8%82+when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    ),
+    (
+        "GoogleNews-股市热点-CN",
+        "https://news.google.com/rss/search?q=%E8%82%A1%E5%B8%82+OR+%E8%B7%8C%E5%81%9C+OR+%E5%87%8F%E6%8C%81+OR+%E4%BA%8F%E6%8D%9F+OR+%E5%95%86%E8%AA%89%E5%87%8F%E5%80%BC+OR+%E8%B4%A2%E6%8A%A5%E7%88%86%E9%9B%B7+when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    ),
+    (
+        "GoogleNews-明星企业跌落-CN",
+        "https://news.google.com/rss/search?q=%E8%8C%85%E5%8F%B0+OR+%E5%85%89%E4%BC%8F+OR+%E5%8C%BB%E8%8D%AF%E8%82%A1+OR+%E5%9C%B0%E4%BA%A7%E8%82%A1+OR+%E5%B7%A8%E4%BA%8F+OR+%E5%80%BA%E5%8A%A1%E8%BF%9D%E7%BA%A6+when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    ),
+    (
+        "GoogleNews-商业头条-CN",
+        "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    ),
+]
+
 AI_KEYWORDS = (
     "ai", "llm", "gpt", "openai", "claude", "anthropic", "gemini", "deepseek",
     "nvidia", "gpu", "chip", "model", "agent", "算力", "大模型", "人工智能",
@@ -491,18 +510,20 @@ def _interleave_buckets(buckets: list[list[NewsItem]]) -> list[NewsItem]:
 
 def fetch_news(track: str, tavily_api_key: str = "") -> list[NewsItem]:
     ai_only = track == "ai"
-    feeds = AI_FEEDS if ai_only else HOT_FEEDS
+    is_stock = track == "stock"
+    feeds = AI_FEEDS if ai_only else (STOCK_FEEDS if is_stock else HOT_FEEDS)
     buckets: list[list[NewsItem]] = []
 
     with ThreadPoolExecutor(max_workers=10) as pool:
         f_toutiao = pool.submit(fetch_toutiao_hot, 12 if not ai_only else 6, ai_only)
         f_baidu = pool.submit(fetch_baidu_hot, 10 if not ai_only else 5, ai_only)
         f_thepaper = pool.submit(fetch_thepaper_hot, 10 if not ai_only else 5, ai_only)
-        f_sina = pool.submit(fetch_sina_finance_roll, 10 if not ai_only else 8, ai_only)
-        f_wscn = pool.submit(fetch_wallstreetcn_lives, 8 if not ai_only else 6, ai_only)
+        f_sina = pool.submit(fetch_sina_finance_roll, 12 if is_stock else (10 if not ai_only else 8), ai_only)
+        f_wscn = pool.submit(fetch_wallstreetcn_lives, 10 if is_stock else (8 if not ai_only else 6), ai_only)
         rss_futures = [(name, pool.submit(fetch_rss_feed, name, url, 8)) for name, url in feeds]
 
-        for fut in (f_toutiao, f_baidu, f_thepaper, f_sina, f_wscn):
+        priority_futs = (f_sina, f_wscn, f_toutiao, f_baidu, f_thepaper) if is_stock else (f_toutiao, f_baidu, f_thepaper, f_sina, f_wscn)
+        for fut in priority_futs:
             batch = fut.result()
             if batch:
                 buckets.append(batch)
@@ -526,6 +547,14 @@ def fetch_news(track: str, tavily_api_key: str = "") -> list[NewsItem]:
             )
             if tv_batch:
                 buckets.append(tv_batch)
+    elif is_stock and tavily_api_key:
+        tv_batch = fetch_tavily_news(
+            tavily_api_key,
+            "China A-share blue chip stock plunge earnings loss market cap drop news",
+            max_results=6,
+        )
+        if tv_batch:
+            buckets.append(tv_batch)
     elif tavily_api_key:
         tv_batch = fetch_tavily_news(
             tavily_api_key,

@@ -13,11 +13,11 @@ from .news_fetcher import NewsItem
 
 BJT = timezone(timedelta(hours=8))
 
-DAILY_TARGET_TOTAL = 25
-DAILY_HARD_CAP = 30
-DAILY_LONG_TARGET = 16
-DAILY_FLASH_TARGET = 9
-LEDGER_HOT_LIMIT = 900
+DAILY_TARGET_TOTAL = 40
+DAILY_HARD_CAP = 50
+DAILY_LONG_TARGET = 24
+DAILY_FLASH_TARGET = 16
+LEDGER_HOT_LIMIT = 1500
 
 METRICS_FIELDNAMES: tuple[str, ...] = (
     "issue_number",
@@ -49,13 +49,15 @@ def post_day_dir(posts_dir: Path, date_str: str) -> Path:
     return posts_dir / month_str / date_str
 
 LONG_SLOTS: tuple[tuple[int, int], ...] = (
-    (7, 0), (8, 0), (9, 0), (10, 0), (11, 0), (12, 0),
-    (13, 0), (14, 0), (15, 0), (16, 0), (17, 0), (18, 0),
-    (19, 0), (20, 0), (21, 0), (22, 0),
+    (9, 0), (9, 30), (10, 0), (10, 30), (11, 0), (11, 30),
+    (12, 0), (12, 30), (13, 0), (13, 30), (14, 0), (14, 30),
+    (15, 0), (15, 30), (16, 0), (16, 30), (17, 0), (17, 30),
+    (18, 0), (18, 30), (19, 0), (19, 30), (20, 0), (20, 30),
 )
 FLASH_SLOTS: tuple[tuple[int, int], ...] = (
-    (8, 20), (10, 20), (12, 20), (14, 20), (16, 20),
-    (18, 20), (19, 20), (20, 20), (22, 20),
+    (7, 20), (8, 20), (9, 20), (10, 20), (11, 20), (12, 20),
+    (13, 20), (14, 20), (15, 20), (16, 20), (17, 20), (18, 20),
+    (19, 20), (20, 20), (21, 20), (22, 20),
 )
 
 

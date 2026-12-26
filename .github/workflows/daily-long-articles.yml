@@ -1,21 +1,22 @@
-name: Daily 16 Toutiao Long Articles (GitHub Native)
+name: Daily 24 Toutiao Long Articles (GitHub Native)
 
 on:
   schedule:
-    # 北京时间 (UTC+8) 共 16 篇/天（12 篇财经民生主力 + 4 篇大众 AI 科技，与 9 篇微头条合计 25 篇/天，硬上限 30 篇）：
-    # 整点 16 篇：BJT 07:15 至 22:15（对应 UTC 23,0..14 的 :15），已取消半点加场防灌水
-    - cron: '15 23,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 * * *'
+    # 北京时间 (UTC+8) 共 24 篇/天（16 篇财经民生 + 4 篇股市大牛股复盘 + 4 篇大众 AI 科技，与 16 篇微头条合计 40 篇/天，硬上限 50 篇）：
+    # BJT 09:15 至 20:45 每半小时 1 篇（对应 UTC 1..12 的 :15 和 :45），比本机 :00/:30 晚 15 分钟自动兜底
+    - cron: '15,45 1-12 * * *'
   workflow_dispatch:
     inputs:
       track:
-        description: '选择长文赛道 (auto 按北京时间自动分配 / ai / hot)'
+        description: '选择长文赛道 (auto 按北京时间自动分配 / hot / stock / ai)'
         required: false
         default: 'auto'
         type: choice
         options:
           - auto
-          - ai
           - hot
+          - stock
+          - ai
       dry_run:
         description: '仅试跑不发 Issue 不提交'
         required: false

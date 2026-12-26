@@ -31,18 +31,25 @@ BJT = timezone(timedelta(hours=8))
 
 
 def infer_long_track(now_bjt: datetime) -> str:
-    # 每日 16 篇长文（07:00–22:00 整点，每小时 1 篇，取消半点加塞）：
-    # 12 篇/天 -> hot（财经民生、钱包税改、物业车位、汽车与消费洗牌、商业大事件）
-    # 4 篇/天  -> ai （10:00, 14:00, 16:00, 21:00：泛大众 AI 科技——巨头博弈/饭碗冲击/消费级硬突破）
-    if now_bjt.hour in (10, 14, 16, 21):
+    # 每日 24 篇长文（09:00–20:30 每半小时 1 篇，与 16 篇微头条合计 40 篇/天，硬上限 50 篇）：
+    # 4 篇/天  -> stock（09:30, 11:30, 15:00, 19:30：昔日大牛股/明星白马股跌落神坛深度复盘 + 股市强反差热点）
+    # 4 篇/天  -> ai   （10:00, 14:00, 16:00, 20:00：泛大众 AI 科技——巨头博弈/饭碗冲击/消费级硬突破）
+    # 16 篇/天 -> hot  （其余 16 档：财经民生、钱包税改、物业车位、汽车与消费洗牌、商业大事件）
+    is_half_slot = now_bjt.minute >= 28
+    if (now_bjt.hour in (9, 11, 19) and is_half_slot) or (now_bjt.hour == 15 and not is_half_slot):
+        return "stock"
+    if now_bjt.hour in (10, 14, 16, 20) and not is_half_slot:
         return "ai"
     return "hot"
 
 
 def infer_flash_track(now_bjt: datetime) -> str:
-    # 每日 9 篇热点微头条（08/10/12/14/16/18/19/20/22 点的 :20/:35，与 16 篇长文合计 25 篇/天）：
-    # 7 篇/天 -> hot（08,12,14,16,18,19,22：头条热榜/财经民生/生活痛点高互动短评）
-    # 2 篇/天 -> ai （10,20：大众秒懂 AI 科技热点）
+    # 每日 16 篇热点微头条（07:20–22:20 每小时 1 篇，与 24 篇长文合计 40 篇/天）：
+    # 2 篇/天  -> stock（09:20 开盘前热议, 15:20 收盘强反差复盘；与 4 篇股市长文合计每日 6 篇股市专线）
+    # 2 篇/天  -> ai   （10:20, 20:20：大众秒懂科技与 AI 热点）
+    # 12 篇/天 -> hot  （其余 12 档：头条热榜/财经民生/生活痛点高互动短评）
+    if now_bjt.hour in (9, 15):
+        return "stock"
     if now_bjt.hour in (10, 20):
         return "ai"
     return "hot"
@@ -150,11 +157,22 @@ def run(
         prompt_file = PROMPTS_DIR / ("ai_flash_system.md" if track == "ai" else "hot_flash_system.md")
     system_prompt = prompt_file.read_text(encoding="utf-8")
 
-    track_desc = (
-        "泛大众 AI 与科技博弈（只选普通人秒懂、有切身冲突的事件：巨头命运与芯片博弈、冲击就业/隐私/伦理的 AI 事件、直接影响消费与产业洗牌的硬突破；严禁纯技术参数、底层架构和 ToB 发布会水稿）"
-        if track == "ai"
-        else "财经民生与商业大事件（优先普通人切身钱包与生活痛点：养老金/社保/医保/消费税与个税、物业费/停车位/高速收费、存款利率/油价/黄金、新能源汽车与餐饮零售变局、知名企业财务与首富洗牌、重大国际经贸事件；严禁荐股和投资买卖指令）"
-    )
+    if track == "ai":
+        track_desc = (
+            "泛大众 AI 与科技博弈（只选普通人秒懂、有切身冲突的事件：巨头命运与芯片博弈、冲击就业/隐私/伦理的 AI 事件、"
+            "直接影响消费与产业洗牌的硬突破；严禁纯技术参数、底层架构和 ToB 发布会水稿）"
+        )
+    elif track == "stock":
+        track_desc = (
+            "A股/港美股明星大牛股跌落神坛复盘与股市强反差热点（核心抓“昔日人人追捧的超级白马股/行业茅，如今市值蒸发、"
+            "业绩大变脸、股价腰斩甚至脚踝斩、高杠杆或退市警报”的极值反差财报商业复盘，以及当日盘面强反差热点；"
+            "必须用真实峰值市值 vs 现值、财报盈亏与股东户数算硬账，严禁荐股、预测点位或给买卖建议）"
+        )
+    else:
+        track_desc = (
+            "财经民生与商业大事件（优先普通人切身钱包与生活痛点：养老金/社保/医保/消费税与个税、物业费/停车位/高速收费、"
+            "存款利率/油价/黄金、新能源汽车与餐饮零售变局、知名企业财务与首富洗牌、重大国际经贸事件；严禁荐股和投资买卖指令）"
+        )
     playbook_text = load_viral_playbook()
     playbook_block = (
         f"以下是近期从今日头条真实高互动推荐流提炼的最新爆款学习手册（写作时必须吸收其高互动规律、避开扑街黑名单）：\n{playbook_text}\n\n"
@@ -188,7 +206,7 @@ def run(
         title = str(result.get("main_title") or topic or "今日热点深度观察").strip()
         alt_titles = [str(t).strip() for t in (result.get("alt_titles") or []) if str(t).strip()]
         body_md = str(result.get("body_markdown") or "").strip()
-        track_label = "AI科技" if track == "ai" else "财经民生"
+        track_label = "AI科技" if track == "ai" else ("股市复盘" if track == "stock" else "财经民生")
         badge = f"头条长文 · {track_label}（云端自动兜底）"
         issue_title = f"[头条长文·{track_label}] {title}"
         labels = ["头条长文", track_label, "云端自动兜底"]
@@ -201,6 +219,10 @@ def run(
             badge = "科技微头条（云端自动兜底）"
             issue_title = f"[科技微头条] {title}"
             labels = ["热点微头条", "AI科技", "云端自动兜底"]
+        elif track == "stock":
+            badge = "股市微头条（云端自动兜底）"
+            issue_title = f"[股市微头条] {title}"
+            labels = ["热点微头条", "股市复盘", "云端自动兜底"]
         else:
             badge = "热点微头条（云端自动兜底）"
             issue_title = f"[热点微头条] {title}"
@@ -261,18 +283,18 @@ def run(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Toutiao 100% GitHub-Native Content Agent")
-    parser.add_argument("--mode", choices=["long", "flash"], required=True, help="long=长文, flash=AI实时微头条")
-    parser.add_argument("--track", choices=["auto", "ai", "hot"], default="auto", help="长文赛道")
+    parser.add_argument("--mode", choices=["long", "flash"], required=True, help="long=长文, flash=热点微头条")
+    parser.add_argument("--track", choices=["auto", "ai", "hot", "stock"], default="auto", help="赛道")
     parser.add_argument("--dry-run", action="store_true", help="仅生成并保存到本地，不发 Issue 不写台账")
     parser.add_argument(
         "--skip-if-slot-done",
         action="store_true",
-        help="若当前时间槽位已由本机 Antigravity 完成或当日达 25 篇目标，则自动跳过",
+        help="若当前时间槽位已由本机 Antigravity 完成或当日达 40 篇目标，则自动跳过",
     )
     parser.add_argument(
         "--ignore-daily-cap",
         action="store_true",
-        help="强制跳过每日 30 篇硬上限熔断（仅限极端突发手动使用）",
+        help="强制跳过每日 50 篇硬上限熔断（仅限极端突发手动使用）",
     )
     return parser.parse_args()
 

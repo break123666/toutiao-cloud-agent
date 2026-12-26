@@ -81,18 +81,23 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertNotIn("var x=1", body)
 
     def test_slot_id_matches_between_local_and_cloud_offset(self) -> None:
-        self.assertEqual(len(LONG_SLOTS), 16)
-        self.assertEqual(len(FLASH_SLOTS), 9)
+        self.assertEqual(len(LONG_SLOTS), 24)
+        self.assertEqual(len(FLASH_SLOTS), 16)
         self.assertEqual(len(LONG_SLOTS) + len(FLASH_SLOTS), DAILY_TARGET_TOTAL)
-        self.assertEqual(DAILY_TARGET_TOTAL, 25)
-        self.assertEqual(DAILY_HARD_CAP, 30)
+        self.assertEqual(DAILY_TARGET_TOTAL, 40)
+        self.assertEqual(DAILY_HARD_CAP, 50)
 
-        local_slot = compute_slot_id("long", datetime(2026, 12, 25, 8, 0, tzinfo=BJT))
-        cloud_slot = compute_slot_id("long", datetime(2026, 12, 25, 8, 15, tzinfo=BJT))
-        delayed_cloud = compute_slot_id("long", datetime(2026, 12, 25, 8, 24, tzinfo=BJT))
-        self.assertEqual(local_slot, "2026-12-25:long:08")
+        local_slot = compute_slot_id("long", datetime(2026, 12, 25, 9, 0, tzinfo=BJT))
+        cloud_slot = compute_slot_id("long", datetime(2026, 12, 25, 9, 15, tzinfo=BJT))
+        delayed_cloud = compute_slot_id("long", datetime(2026, 12, 25, 9, 24, tzinfo=BJT))
+        self.assertEqual(local_slot, "2026-12-25:long:09")
         self.assertEqual(local_slot, cloud_slot)
         self.assertEqual(local_slot, delayed_cloud)
+
+        half_local = compute_slot_id("long", datetime(2026, 12, 25, 9, 30, tzinfo=BJT))
+        half_cloud = compute_slot_id("long", datetime(2026, 12, 25, 9, 45, tzinfo=BJT))
+        self.assertEqual(half_local, "2026-12-25:long:0930")
+        self.assertEqual(half_local, half_cloud)
 
         flash_local = compute_slot_id("flash", datetime(2026, 12, 25, 14, 20, tzinfo=BJT))
         flash_cloud = compute_slot_id("flash", datetime(2026, 12, 25, 14, 35, tzinfo=BJT))
@@ -239,27 +244,37 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertIn("Close issue", md)
 
     def test_track_schedule_inference(self) -> None:
-        # 16 long slots = 12 hot + 4 ai
+        # 24 long slots = 16 hot + 4 stock + 4 ai
         ai_long_count = sum(
             1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "ai"
+        )
+        stock_long_count = sum(
+            1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "stock"
         )
         hot_long_count = sum(
             1 for h, m in LONG_SLOTS if infer_long_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "hot"
         )
         self.assertEqual(ai_long_count, 4)
-        self.assertEqual(hot_long_count, 12)
+        self.assertEqual(stock_long_count, 4)
+        self.assertEqual(hot_long_count, 16)
+        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 9, 30, tzinfo=BJT)), "stock")
+        self.assertEqual(infer_long_track(datetime(2026, 12, 24, 15, 0, tzinfo=BJT)), "stock")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 10, 0, tzinfo=BJT)), "ai")
         self.assertEqual(infer_long_track(datetime(2026, 12, 24, 19, 0, tzinfo=BJT)), "hot")
 
-        # 9 flash slots = 7 hot + 2 ai
+        # 16 flash slots = 12 hot + 2 stock + 2 ai
         ai_flash_count = sum(
             1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "ai"
+        )
+        stock_flash_count = sum(
+            1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "stock"
         )
         hot_flash_count = sum(
             1 for h, m in FLASH_SLOTS if infer_flash_track(datetime(2026, 12, 24, h, m, tzinfo=BJT)) == "hot"
         )
         self.assertEqual(ai_flash_count, 2)
-        self.assertEqual(hot_flash_count, 7)
+        self.assertEqual(stock_flash_count, 2)
+        self.assertEqual(hot_flash_count, 12)
 
     def test_load_viral_playbook(self) -> None:
         from pathlib import Path

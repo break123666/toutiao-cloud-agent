@@ -99,7 +99,7 @@ def publish_local(
     if mode == "flash":
         body_md = sanitize_flash_body(body_md)
     if mode == "long":
-        track_label = "AI科技" if resolved_track == "ai" else "财经民生"
+        track_label = "AI科技" if resolved_track == "ai" else ("股市复盘" if resolved_track == "stock" else "财经民生")
         badge = f"头条长文 · {track_label}（Antigravity 本机优先）"
         issue_title = f"[头条长文·{track_label}] {title}"
         labels = ["头条长文", track_label, "本机Antigravity"]
@@ -109,6 +109,10 @@ def publish_local(
             badge = "科技微头条（Antigravity 本机优先）"
             issue_title = f"[科技微头条] {title}"
             labels = ["热点微头条", "AI科技", "本机Antigravity"]
+        elif resolved_track == "stock":
+            badge = "股市微头条（Antigravity 本机优先）"
+            issue_title = f"[股市微头条] {title}"
+            labels = ["热点微头条", "股市复盘", "本机Antigravity"]
         else:
             badge = "热点微头条（Antigravity 本机优先）"
             issue_title = f"[热点微头条] {title}"
@@ -172,7 +176,7 @@ def publish_local(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Publish a locally written Antigravity draft to GitHub Issues + repo")
     parser.add_argument("--mode", choices=["long", "flash"], required=True)
-    parser.add_argument("--track", choices=["auto", "ai", "hot"], default="auto")
+    parser.add_argument("--track", choices=["auto", "ai", "hot", "stock"], default="auto")
     parser.add_argument("--title", required=True)
     parser.add_argument("--topic", default="")
     parser.add_argument("--body-file", required=True)
@@ -183,12 +187,12 @@ def main() -> None:
     parser.add_argument(
         "--respect-daily-target",
         action="store_true",
-        help="Skip cleanly if daily target (25 total / 16 long / 9 flash) is already met",
+        help="Skip cleanly if daily target (40 total / 24 long / 16 flash) is already met",
     )
     parser.add_argument(
         "--ignore-daily-cap",
         action="store_true",
-        help="Bypass the 30/day hard cap (emergency manual override only)",
+        help="Bypass the 50/day hard cap (emergency manual override only)",
     )
     args = parser.parse_args()
 

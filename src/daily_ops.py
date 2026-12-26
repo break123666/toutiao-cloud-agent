@@ -23,9 +23,14 @@ from .github_publisher import create_github_issue
 
 BJT = timezone(timedelta(hours=8))
 
+PROTECTED_PINNED_CONVERSATIONS = {
+    "2ae3eac1-052c-4196-92ec-2d0010a0e524",  # 📌 头条总控复盘（主对话）
+    "8947d25b-be0d-4f49-90f6-69fac0891a18",  # ✏️ 头条实时改稿（单篇精修）
+}
+
 
 def _update_conversation_annotations(conversation_id: str, annotations: dict[str, Any]) -> bool:
-    if not conversation_id:
+    if not conversation_id or conversation_id in PROTECTED_PINNED_CONVERSATIONS:
         return False
     addr = os.environ.get("ANTIGRAVITY_LS_ADDRESS") or "localhost:5387"
     csrf = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "")
@@ -68,7 +73,7 @@ def build_daily_digest_markdown(ledger: dict[str, Any], date_str: str) -> tuple[
         for idx, e in enumerate(entries, 1):
             issue_url = str(e.get("issue_url") or "").strip()
             issue_tag = f"[#{issue_url.rstrip('/').split('/')[-1]}]({issue_url})" if issue_url else "（无链接）"
-            track = "AI科技" if e.get("track") == "ai" else "财经民生"
+            track = "AI科技" if e.get("track") == "ai" else ("股市复盘" if e.get("track") == "stock" else "财经民生")
             author = "本机" if str(e.get("author", "")).startswith("local") else "云端"
             slot = str(e.get("slot_id", "")).split(":")[-1]
             title = str(e.get("title") or e.get("topic") or "未命名").strip()
@@ -78,7 +83,7 @@ def build_daily_digest_markdown(ledger: dict[str, Any], date_str: str) -> tuple[
     body = (
         f"# {date_str} 今日头条产出复盘看板\n\n"
         f"- **今日总产出**：**{len(day_entries)} 篇**（深度长文 **{len(longs)} 篇** + 热点微头条 **{len(flashes)} 篇**）\n"
-        f"- **分总复盘用法**：把今天发到头条后表现最好的 2 篇和最差的 2 篇截图，直接丢进 **「📌 头条总控复盘（主对话）」**，我会自动把规律写入 `data/viral_playbook.md`，明天本机 + 云端 25 篇立刻同步进化。\n"
+        f"- **分总复盘用法**：把今天发到头条后表现最好的 2 篇和最差的 2 篇截图，直接丢进 **「📌 头条总控复盘（主对话）」**，我会自动把规律写入 `data/viral_playbook.md`，明天本机 + 云端 40 篇立刻同步进化。\n"
         f"- **单篇精改用法**：想改哪篇，直接把下面的 `#编号` 和修改要求发给 **「✏️ 头条实时改稿（单篇精修）」**。\n\n"
         f"## 深度长文（{len(longs)} 篇）\n\n"
         f"{_fmt_rows(longs)}\n\n"
@@ -143,6 +148,7 @@ def main() -> None:
     parser.add_argument("--label-self", choices=["long", "flash"], help="Rename current pipeline conversation with BJT date")
     parser.add_argument("--archive-self-if-night", action="store_true", help="Archive current conversation if BJT hour >= --night-hour")
     parser.add_argument("--night-hour", type=int, default=22, help="BJT hour threshold for nightly rotation (default 22)")
+    parser.add_argument("--night-minute", type=int, default=0, help="BJT minute threshold for nightly rotation (default 0)")
     parser.add_argument("--publish-digest", action="store_true", help="Publish daily digest GitHub Issue")
     parser.add_argument("--publish-digest-if-night", action="store_true", help="Publish daily digest only when BJT hour >= --night-hour (once/day)")
     parser.add_argument("--date", default="", help="Override date YYYY-MM-DD (default today BJT)")
@@ -165,7 +171,11 @@ def main() -> None:
         ok = _update_conversation_annotations(conv_id, {"title": title})
         print(f"[daily_ops] label-self ({title}): {'ok' if ok else 'skipped'}")
 
-    if args.publish_digest or (args.publish_digest_if_night and now_bjt.hour >= args.night_hour):
+    is_night_time = (now_bjt.hour > args.night_hour) or (
+        now_bjt.hour == args.night_hour and now_bjt.minute >= args.night_minute
+    )
+
+    if args.publish_digest or (args.publish_digest_if_night and is_night_time):
         publish_daily_digest(date_str, push_git=args.push, skip_if_exists=args.publish_digest_if_night)
 
     if args.update_issue:
@@ -173,7 +183,7 @@ def main() -> None:
             raise SystemExit("--body-file is required with --update-issue")
         update_github_issue(args.update_issue, Path(args.body_file), new_title=args.title)
 
-    if args.archive_self_if_night and now_bjt.hour >= args.night_hour:
+    if args.archive_self_if_night and is_night_time:
         ok = _update_conversation_annotations(conv_id, {"archived": True})
         print(f"[daily_ops] nightly archive-self (BJT {now_bjt.strftime('%H:%M')}): {'ok' if ok else 'skipped'}")
 
