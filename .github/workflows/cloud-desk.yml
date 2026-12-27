@@ -2,13 +2,25 @@ name: Cloud editorial desk
 on:
   schedule:
     - cron: '23 23 * * *'  # BJT slot 0720
-    - cron: '7 1 * * *'  # BJT slot 0900
-    - cron: '23 2 * * *'  # BJT slot 1020
-    - cron: '7 4 * * *'  # BJT slot 1200
-    - cron: '23 6 * * *'  # BJT slot 1420
-    - cron: '7 9 * * *'  # BJT slot 1700
+    - cron: '15 0 * * *'   # BJT slot 0810
+    - cron: '7 1 * * *'    # BJT slot 0900
+    - cron: '45 1 * * *'   # BJT slot 0940
+    - cron: '23 2 * * *'   # BJT slot 1020
+    - cron: '15 3 * * *'   # BJT slot 1110
+    - cron: '7 4 * * *'    # BJT slot 1200
+    - cron: '45 4 * * *'   # BJT slot 1240
+    - cron: '35 5 * * *'   # BJT slot 1330
+    - cron: '23 6 * * *'   # BJT slot 1420
+    - cron: '15 7 * * *'   # BJT slot 1510
+    - cron: '55 7 * * *'   # BJT slot 1550
+    - cron: '7 9 * * *'    # BJT slot 1700
+    - cron: '45 9 * * *'   # BJT slot 1740
     - cron: '23 10 * * *'  # BJT slot 1820
-    - cron: '7 12 * * *'  # BJT slot 2000
+    - cron: '15 11 * * *'  # BJT slot 1910
+    - cron: '7 12 * * *'   # BJT slot 2000
+    - cron: '45 12 * * *'  # BJT slot 2040
+    - cron: '25 13 * * *'  # BJT slot 2120
+    - cron: '5 14 * * *'   # BJT slot 2200
   workflow_dispatch:
     inputs:
       test_slot:

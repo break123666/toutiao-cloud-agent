@@ -19,7 +19,7 @@ class CloudDeskTest(TestCase):
             self.assertFalse(c.allowed(a+timedelta(minutes=80),t,{}))
             slot=c.slot_key('2026-12-27',t)
             self.assertFalse(c.allowed(a,t,{'entries':[{'slot_id':slot}]}))
-            entries=[{'slot_id':slot+str(i),'mode':c.WINDOWS[t][0]} for i in range(4)]
+            entries=[{'slot_id':slot+str(i),'mode':c.WINDOWS[t][0]} for i in range(10)]
             self.assertFalse(c.allowed(a,t,{'entries':entries}))
 
     def test_require_all(self):

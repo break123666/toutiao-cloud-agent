@@ -12,8 +12,13 @@ from .quality_gate import check_draft_quality
 from .github_publisher import create_github_issue,format_post_markdown
 
 WINDOWS={s[0]:s[1:] for s in desk.SLOTS}
-CRONS={'23 23 * * *':'0720','7 1 * * *':'0900','23 2 * * *':'1020','7 4 * * *':'1200',
-       '23 6 * * *':'1420','7 9 * * *':'1700','23 10 * * *':'1820','7 12 * * *':'2000'}
+CRONS={
+    '23 23 * * *':'0720','15 0 * * *':'0810','7 1 * * *':'0900','45 1 * * *':'0940',
+    '23 2 * * *':'1020','15 3 * * *':'1110','7 4 * * *':'1200','45 4 * * *':'1240',
+    '35 5 * * *':'1330','23 6 * * *':'1420','15 7 * * *':'1510','55 7 * * *':'1550',
+    '7 9 * * *':'1700','45 9 * * *':'1740','23 10 * * *':'1820','15 11 * * *':'1910',
+    '7 12 * * *':'2000','45 12 * * *':'2040','25 13 * * *':'2120','5 14 * * *':'2200',
+}
 
 def slot_key(day,t):
     return f'{day}:{WINDOWS[t][0]}:desk{t}'
@@ -22,7 +27,7 @@ def allowed(now,t,ledger):
     day=now.date().isoformat()
     if t not in WINDOWS or day<desk.START or t not in desk.plan(now)[1]:return False
     total,longs,shorts=count_day_entries(ledger,day)
-    return total<8 and (longs if WINDOWS[t][0]=='long' else shorts)<4 and not is_slot_done(ledger,slot_key(day,t))
+    return total<20 and (longs if WINDOWS[t][0]=='long' else shorts)<10 and not is_slot_done(ledger,slot_key(day,t))
 
 def safe_input(items):
     return {
@@ -100,7 +105,8 @@ def produce(now,t,ledger,trial=False):
     if not draft:return None,reason
     source=safe_input(pool_items)[str(raw['id'])]
     review_in=dict(方向=direction,体裁=mode,原文={k:source[k] for k in ('title','text','source','date')},
-                   待审稿=dict(标题=draft['title'],正文=draft['body']))
+                   同题同行标题_供PK=source.get('related',[]),
+                   待审稿=dict(标题=draft['title'],备选标题=draft.get('alts',[]),正文=draft['body']))
     verdict=call(GOOGLE,RUBRIC,review_in,3000)
     failed=[k for k in FIELDS if verdict.get(k) is not True]
     print('Independent reviewer:',GOOGLE,'issues:',failed,flush=True)
