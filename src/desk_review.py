@@ -67,7 +67,7 @@ def review(root, day=None):
              精确发布及采集时间=sum(bool(dt(r.get('published_at')) and dt(r.get('measured_at'))) for r in pub),
              按已知发布日期=dict(Counter(r.get('published_at','')[:10] or '未知' for r in pub)),
              当前混合快照_不用于排名={k:stats([r for r in clean if k=='全部' or r.get('mode')==k]) for k in ['全部','long','flash']})
-    for hours in (24,72):
+    for hours in (48,):
         groups = defaultdict(list)
         for r in clean:
             p=dt(r.get('published_at'))
@@ -77,7 +77,7 @@ def review(root, day=None):
             eligible=[]
             for a in [r]+history[cid]:
                 t=dt(a.get('measured_at'))
-                if t and timedelta(hours=hours)<=t-p<timedelta(hours=hours+2) and all(num(a,k)!=None for k in ['impressions','reads']):
+                if t and timedelta(hours=hours)<=t-p<timedelta(hours=hours+4) and all(num(a,k)!=None for k in ['impressions','reads']):
                     eligible.append((t,a))
             if eligible:
                 t,a=min(eligible,key=lambda x:x[0])
@@ -90,6 +90,6 @@ def review(root, day=None):
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('--repo',type=Path,default=Path.home()/'.gemini/antigravity/scratch/toutiao-cloud-agent')
-    ap.add_argument('--day',help='YYYY-MM-DD 北京发布日期，仅筛选24/72小时分组')
+    ap.add_argument('--day',help='YYYY-MM-DD 北京发布日期，仅筛选48小时分组')
     args=ap.parse_args()
     print(json.dumps(review(args.repo/'data/metrics',args.day),ensure_ascii=False,indent=2))

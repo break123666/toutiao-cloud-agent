@@ -24,6 +24,15 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(sum(s[1]=='long' for s in desk.SLOTS),20)
         self.assertEqual(sum(s[1]=='flash' for s in desk.SLOTS),10)
 
+    def test_fast_lane(self):
+        now=datetime(2026,12,27,13,0,tzinfo=BJT)
+        hot=dict(heat_level='H2',direction='民生政策',approved_at='2026-12-27T12:15+08:00')
+        self.assertEqual(desk.fast_status(hot,now),'release')
+        self.assertEqual(desk.fast_status(dict(hot,heat_level='NA',direction='热点短评'),now),'release')
+        self.assertEqual(desk.fast_status(dict(hot,approved_at='2026-12-27T10:30+08:00'),now),'expired')
+        self.assertIsNone(desk.fast_status(dict(hot,heat_level='NA'),now))
+        self.assertIsNone(desk.fast_status(dict(heat_level='H2'),now))
+
     def test_retired(self):
         self.assertIsNone(run('long','auto',False,False,ignore_daily_cap=True))
         self.assertIsNone(publish_local(mode='flash',track='hot',title='x',topic='x',
@@ -46,10 +55,9 @@ class DeskTests(unittest.TestCase):
             root=Path(tmp)
             (root/'observations').mkdir()
             (root/'2026-12.csv').write_text('issue_number,published_to_toutiao,toutiao_content_id,mode,published_at\n1,yes,c,long,2026-12-31T20:00:00+08:00\n')
-            (root/'observations/2027-01-01.csv').write_text('toutiao_content_id,measured_at,impressions,reads\nc,2027-01-01T19:59:00+08:00,40,1\nc,2027-01-01T20:01:00+08:00,50,2\nc,2027-01-01T20:15:00+08:00,60,3\n')
+            (root/'observations/2027-01-02.csv').write_text('toutiao_content_id,measured_at,impressions,reads\nc,2027-01-02T19:59:00+08:00,40,1\nc,2027-01-02T20:01:00+08:00,50,2\nc,2027-01-02T20:15:00+08:00,60,3\n')
             r=review(root)
-            self.assertEqual(r['24小时_按北京发布日期与体裁'][0]['汇总']['总阅读'],2)
-            self.assertFalse(r['72小时_按北京发布日期与体裁'])
+            self.assertEqual(r['48小时_按北京发布日期与体裁'][0]['汇总']['总阅读'],2)
 
     def test_notes(self):
         with tempfile.TemporaryDirectory() as tmp:

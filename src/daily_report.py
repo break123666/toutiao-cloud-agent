@@ -17,8 +17,8 @@ def main():
     print(f"增量观测共 {data['观测作品数']} 个作品，未匹配已发作品 {data['未匹配观测作品数']}，已匹配但时间或 ID 待核 {data['已匹配但时间或ID待核']}。")
     if data['未匹配观测作品数'] or data['已匹配但时间或ID待核']:
         print("先按头条后台核对作品 ID、实发标题、带时区的发布时间。禁止按读数或记录顺序推断。")
-    for hours in (24,72):
-        print(f"\n## 满 {hours} 小时（两小时内首条，近七天发布）")
+    for hours in (48,):
+        print(f"\n## 满 {hours} 小时（满48小时后首次记录，近七天发布）")
         groups = [g for g in data[str(hours)+'小时_按北京发布日期与体裁']
                   if (now.date()-timedelta(days=6)).isoformat() <= g['日期'] <= day]
         if not groups:
@@ -38,7 +38,7 @@ def main():
     print("\n涨粉与封面在 Muse 私有记录中核对。阅读不代表净增。")
     if day < "2026-12-27":
         print("切换日旧批次已超新上限，自动发布已停。")
-    if (day >= "2026-12-27" and (longs>4 or flashes>4 or total>8)) or data['重复作品ID数_待排查']:
+    if (day >= "2026-12-27" and (longs>20 or flashes>10 or total>30)) or data['重复作品ID数_待排查']:
         raise SystemExit("Quota or ID mismatch. Reconcile before further publication.")
 
 if __name__=='__main__':

@@ -48,6 +48,17 @@ def alpha_slots_for_day(day_str):
     }
 def mins(t):
     return int(t[:2])*60+int(t[2:])
+
+FAST_LANE_MINUTES=120
+def is_fast(row):
+    """热点快速通道：已验证热度或热点短评，不等原排期。"""
+    return row.get('heat_level') in ('H1','H2') or row.get('direction')=='热点短评'
+def fast_status(row,now):
+    """返回 'release' / 'expired' / None（非热点或无写稿时间，走原排期）。"""
+    if not is_fast(row) or not row.get('approved_at'):
+        return None
+    age=(now-datetime.fromisoformat(row['approved_at'])).total_seconds()/60
+    return 'release' if age<=FAST_LANE_MINUTES else 'expired'
 def plan(now):
     d=now.date().isoformat()
     if d<START:
@@ -311,7 +322,7 @@ def recent_stats(day):
     r=review(METRICS_DIR)
     start=(datetime.fromisoformat(day)-timedelta(days=6)).date().isoformat()
     out=[]
-    for h in ('24','72'):
+    for h in ('48',):
         for group in r[h+'小时_按北京发布日期与体裁']:
             if group['日期']<start:continue
             for z in group['作品']:
@@ -452,8 +463,18 @@ def sync():
 def tick(now):
     day=now.date().isoformat()
     batches,due=plan(now)
-    if not batches and not due:return
     folder=STATE/day
+    if folder.exists():
+        for f in folder.glob('*.json'):
+            t=f.stem
+            if t in due or (folder/f'submitted-{t}').exists() or (folder/f'expired-{t}').exists():continue
+            st=fast_status(json.loads(f.read_text()),now)
+            if st=='release':
+                due.append(t)
+            elif st=='expired':
+                (folder/f'expired-{t}').touch()
+                print(day,'fast lane expired (>2h unpublished)',t)
+    if not batches and not due:return
     folder.mkdir(exist_ok=True)
     for b in batches:
         marker=folder/f'batch-{b}'
@@ -509,6 +530,7 @@ def tick(now):
                 row['alts']=[old_t] + [a for a in row.get('alts',[]) if a!=best_title]
                 print(day,b,'title upgraded by PK judge',t,old_t,'->',best_title,audit_reason)
             row['planned_pool']=planned_p
+            row['approved_at']=now.isoformat(timespec='minutes')
             (folder/f'{t}.json').write_text(json.dumps(row,ensure_ascii=False))
         print(day,b,'approved',list(accepted))
     for t in due:
@@ -521,7 +543,9 @@ def tick(now):
         ledger=load_ledger(LEDGER_PATH)
         if any(q['url'] in e.get('source_urls',[]) or is_similar_topic(q['title'],e.get('title','')) for e in recent_entries(ledger,days=7)):continue
         slot=f'{day}:{mode}:desk{t}'
-        if t not in plan(datetime.now(BJT))[1] or datetime.now(BJT).date().isoformat()!=day:continue
+        now2=datetime.now(BJT)
+        if now2.date().isoformat()!=day:continue
+        if t not in plan(now2)[1] and fast_status(q,now2)!='release':continue
         body=folder/f'{t}.md'
         body.write_text(q['body'])
         marker.touch(exist_ok=False)
