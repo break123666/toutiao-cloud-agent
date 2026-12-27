@@ -413,6 +413,40 @@ def valid(raw,items,batch,avoid):
         avoid.extend([title,item['title']])
     return result
 
+def sharpen_title_with_doubao(title, body, mode, alts=None):
+    """Use local Doubao CLI to rewrite/sharpen title into plain dinner-table Chinese for 30-50yo readers."""
+    doubao_bin=next((p for p in ('/opt/homebrew/bin/doubao','/usr/local/bin/doubao') if Path(p).exists()), None)
+    if not doubao_bin:
+        return []
+    prompt=(
+        "你是今日头条百万爆款老编辑，请把下面这篇稿件的标题剥皮锐化成 2 个更顺口、更抓眼的饭桌大白话爆款标题。\n"
+        "硬规则：1）严禁财报/行业黑话（现金流/毛利率/同比环比/超额/基数/拆单/社零/流动性等），全用 30-50 岁平时聊天的大白话；"
+        "2）两截呼吸、14-25字、念着极顺口，绝不硬塞数字把句子憋死；3）100%忠于给定正文事实，绝不编造数字或夸大。\n"
+        '仅输出一个合法 JSON，不要 Markdown 围栏：{"titles":["锐化标题1","锐化标题2"]}\n'
+        f"体裁：{'长文' if mode=='long' else '微头条'}\n"
+        f"原标题：{title}\n"
+        f"备选：{json.dumps(list(alts or [])[:2], ensure_ascii=False)}\n"
+        f"正文节选：{(body or '')[:700]}"
+    )
+    try:
+        with tempfile.TemporaryDirectory(prefix='toutiao-doubao-title-') as tmp:
+            p=subprocess.run([doubao_bin,'-p',prompt],cwd=tmp,capture_output=True,text=True,check=True,timeout=60)
+        # Skip leading {"type":"session",...} line from doubao CLI before extracting JSON
+        lines=[ln for ln in (p.stdout or '').splitlines() if '"session_id"' not in ln]
+        v=extract_json_object('\n'.join(lines))
+        raw_titles=v.get('titles') or []
+        valid_titles=[]
+        for cand in raw_titles:
+            if not isinstance(cand,str):continue
+            c=cand.strip().strip('《》""')
+            if not c or c==title or '\n' in c or len(c)>28:continue
+            if not check_draft_quality(mode=mode,track='hot',title=c,body=body):
+                valid_titles.append(c)
+        return valid_titles[:2]
+    except Exception as ex:
+        print('doubao title sharpen skipped:', ex)
+        return []
+
 def blind_title_check(title, mode, alts=None, peer_titles=None):
     """Independent title-only judge: enforces 5 instant-veto rules + peer-title PK, picking the sharpest verified option or rejecting."""
     candidates=[t for t in ([title] + list(alts or [])) if isinstance(t, str) and t.strip()]
@@ -521,7 +555,11 @@ def tick(now):
                 if item_obj.get('url')==row.get('url'):
                     peer_titles=item_obj.get('related') or []
                     break
-            title_ok, audit_reason, best_title=blind_title_check(row['title'], mode_t, alts=row.get('alts'), peer_titles=peer_titles)
+            doubao_titles=sharpen_title_with_doubao(row['title'], row['body'], mode_t, alts=row.get('alts'))
+            if doubao_titles:
+                print(day,b,'doubao sharpened titles',t,doubao_titles)
+            merged_alts=list(dict.fromkeys(doubao_titles + list(row.get('alts') or [])))
+            title_ok, audit_reason, best_title=blind_title_check(row['title'], mode_t, alts=merged_alts, peer_titles=peer_titles)
             if not title_ok:
                 print(day,b,'rejected by blind title audit',t,row['title'],audit_reason)
                 continue
