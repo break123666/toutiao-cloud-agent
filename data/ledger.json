@@ -1056,6 +1056,31 @@
       "heat_level": "H2",
       "angle": "不扯房价，用前11月存款+10.13万亿、贷款-1.8万亿、吃类+14.7%用类-0.4%拆透30-50岁消费借钱观念大逆转",
       "structure_type": "饭桌现场开场 + 数据印证 + 三层观念拆解"
+    },
+    {
+      "created_at": "2026-12-27T12:59:49+08:00",
+      "slot_id": "2026-12-27:flash:desk1400",
+      "author": "local-antigravity",
+      "mode": "flash",
+      "track": "hot",
+      "topic": "2026年12月31日截止：3600元免税育儿补贴首次申请与2027个税专项附加扣除确认",
+      "title": "只剩4天！3600元免税补贴和个税确认截止，忘了真吃亏",
+      "source_urls": [
+        "https://www.ifeng.com/"
+      ],
+      "output_file": "posts/2026-12/2026-12-27/flash/1259-只剩4天-3600元免税补贴和个税确认截止-忘了真吃亏.md",
+      "emailed": false,
+      "strategy_bucket": "curated_beta",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/69",
+      "direction": "民生政策",
+      "planned_direction": "民生政策",
+      "actual_direction": "民生政策",
+      "planned_pool": "beta",
+      "actual_pool": "beta",
+      "value_score": 36,
+      "heat_level": "H2",
+      "angle": "只剩4天截止的两笔实用钱袋子提醒：3600元免税育儿补贴与2027个税一键带入",
+      "structure_type": "紧迫倒计时 + 两笔账清单 + 实用提醒"
     }
   ]
 }
