@@ -19,9 +19,9 @@ class DeskTests(unittest.TestCase):
             batches.update(b)
             self.assertLessEqual(len(d),1)
             seen.update(d)
-        self.assertEqual(batches,{0,1,2,3,4})
-        self.assertEqual(len(seen),20)
-        self.assertEqual(sum(s[1]=='long' for s in desk.SLOTS),10)
+        self.assertEqual(batches,{0,1,2,3,4,5})
+        self.assertEqual(len(seen),30)
+        self.assertEqual(sum(s[1]=='long' for s in desk.SLOTS),20)
         self.assertEqual(sum(s[1]=='flash' for s in desk.SLOTS),10)
 
     def test_retired(self):

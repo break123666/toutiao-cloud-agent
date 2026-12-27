@@ -13,11 +13,12 @@ from .github_publisher import create_github_issue,format_post_markdown
 
 WINDOWS={s[0]:s[1:] for s in desk.SLOTS}
 CRONS={
-    '23 23 * * *':'0720','15 0 * * *':'0810','7 1 * * *':'0900','45 1 * * *':'0940',
-    '23 2 * * *':'1020','15 3 * * *':'1110','7 4 * * *':'1200','45 4 * * *':'1240',
-    '35 5 * * *':'1330','23 6 * * *':'1420','15 7 * * *':'1510','55 7 * * *':'1550',
-    '7 9 * * *':'1700','45 9 * * *':'1740','23 10 * * *':'1820','15 11 * * *':'1910',
-    '7 12 * * *':'2000','45 12 * * *':'2040','25 13 * * *':'2120','5 14 * * *':'2200',
+    '23 23 * * *':'0720','55 23 * * *':'0750','30 0 * * *':'0825','7 1 * * *':'0900','35 1 * * *':'0930',
+    '5 2 * * *':'1000','35 2 * * *':'1030','5 3 * * *':'1100','35 3 * * *':'1130','7 4 * * *':'1200',
+    '35 4 * * *':'1230','5 5 * * *':'1300','35 5 * * *':'1330','5 6 * * *':'1400','35 6 * * *':'1430',
+    '5 7 * * *':'1500','35 7 * * *':'1530','5 8 * * *':'1600','35 8 * * *':'1630','7 9 * * *':'1700',
+    '30 9 * * *':'1725','57 9 * * *':'1752','23 10 * * *':'1820','55 10 * * *':'1850','25 11 * * *':'1920',
+    '55 11 * * *':'1950','25 12 * * *':'2020','55 12 * * *':'2050','25 13 * * *':'2120','55 13 * * *':'2150',
 }
 
 def slot_key(day,t):
@@ -27,7 +28,9 @@ def allowed(now,t,ledger):
     day=now.date().isoformat()
     if t not in WINDOWS or day<desk.START or t not in desk.plan(now)[1]:return False
     total,longs,shorts=count_day_entries(ledger,day)
-    return total<20 and (longs if WINDOWS[t][0]=='long' else shorts)<10 and not is_slot_done(ledger,slot_key(day,t))
+    mode_cap=20 if WINDOWS[t][0]=='long' else 10
+    mode_cnt=longs if WINDOWS[t][0]=='long' else shorts
+    return total<30 and mode_cnt<mode_cap and not is_slot_done(ledger,slot_key(day,t))
 
 def safe_input(items):
     return {

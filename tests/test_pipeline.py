@@ -91,11 +91,11 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         self.assertNotIn("var x=1", body)
 
     def test_slot_id_matches_between_local_and_cloud_offset(self) -> None:
-        self.assertEqual(len(LONG_SLOTS), 10)
+        self.assertEqual(len(LONG_SLOTS), 20)
         self.assertEqual(len(FLASH_SLOTS), 10)
         self.assertEqual(len(LONG_SLOTS) + len(FLASH_SLOTS), DAILY_TARGET_TOTAL)
-        self.assertEqual(DAILY_TARGET_TOTAL, 20)
-        self.assertEqual(DAILY_HARD_CAP, 20)
+        self.assertEqual(DAILY_TARGET_TOTAL, 30)
+        self.assertEqual(DAILY_HARD_CAP, 30)
 
         local_slot = compute_slot_id("long", datetime(2026, 12, 25, 9, 0, tzinfo=BJT))
         cloud_slot = compute_slot_id("long", datetime(2026, 12, 25, 9, 15, tzinfo=BJT))
@@ -334,7 +334,7 @@ class TestToutiaoCloudAgent(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             sprint_file = root / "sprint_status.json"
-            self.assertEqual(effective_daily_targets("2026-12-26", path=sprint_file), (20, 10, 10))
+            self.assertEqual(effective_daily_targets("2026-12-26", path=sprint_file), (30, 20, 10))
             self.assertIsNone(check_day_viral_hit("2026-12-26", metrics_dir=root / "metrics"))
 
             # Activate 16:00 sprint -> stale file cannot expand targets
@@ -346,8 +346,8 @@ class TestToutiaoCloudAgent(unittest.TestCase):
                 effective_daily_targets("2026-12-26", path=sprint_file),
                 (SPRINT_TARGET_TOTAL, SPRINT_LONG_TARGET, SPRINT_FLASH_TARGET),
             )
-            # Next day resets cleanly back to normal 20
-            self.assertEqual(effective_daily_targets("2026-12-27", path=sprint_file), (20, 10, 10))
+            # Next day resets cleanly back to normal 30 (20 long + 10 flash)
+            self.assertEqual(effective_daily_targets("2026-12-27", path=sprint_file), (30, 20, 10))
             self.assertFalse(load_sprint_status("2026-12-27", path=sprint_file)["sprint_active"])
 
             # Simulate Muse recording a viral hit in metrics CSV

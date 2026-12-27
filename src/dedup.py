@@ -69,7 +69,8 @@ def append_iteration_log(event: dict[str, Any], log_dir: Path = ITERATION_LOG_DI
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
     return log_path
 
-DAILY_LONG_TARGET = DAILY_FLASH_TARGET = 10
+DAILY_LONG_TARGET = 20
+DAILY_FLASH_TARGET = 10
 DAILY_HARD_CAP = DAILY_TARGET_TOTAL = DAILY_LONG_TARGET + DAILY_FLASH_TARGET
 # Compatibility for old CLI clients. No expansion under any status.
 SPRINT_TARGET_TOTAL = DAILY_TARGET_TOTAL
@@ -116,8 +117,13 @@ def post_day_dir(posts_dir: Path, date_str: str) -> Path:
     month_str = date_str[:7]
     return posts_dir / month_str / date_str
 
-LONG_SLOTS = ((8,10), (9,0), (11,10), (12,0), (13,30), (15,10), (17,0), (19,10), (20,0), (21,20))
-FLASH_SLOTS = ((7,20), (9,40), (10,20), (12,40), (14,20), (15,50), (17,40), (18,20), (20,40), (22,0))
+LONG_SLOTS = (
+    (7,50), (8,25), (9,0), (10,0), (10,30), (11,30), (12,0), (13,0), (13,30), (14,30),
+    (15,0), (16,0), (16,30), (17,0), (17,52), (18,50), (19,20), (20,20), (20,50), (21,50),
+)
+FLASH_SLOTS = (
+    (7,20), (9,30), (11,0), (12,30), (14,0), (15,30), (17,25), (18,20), (19,50), (21,20),
+)
 
 
 def _parse_int_metric(val: str) -> int | None:
