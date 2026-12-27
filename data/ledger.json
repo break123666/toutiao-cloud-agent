@@ -1031,6 +1031,31 @@
       "heat_level": "H2",
       "angle": "只剩4天清零，8200万账户7成空户，不同税率档30-50岁交1.2万到底赚还是亏",
       "structure_type": "紧迫倒计时 + 反差数据 + 分档算账"
+    },
+    {
+      "created_at": "2026-12-27T12:58:56+08:00",
+      "slot_id": "2026-12-27:long:desk1200",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "前11月住户存款增10.13万亿贷款首减1.8万亿，普通人消费借钱观念大逆转",
+      "title": "不买房、不借钱、不消费！普通人观念彻底变了？",
+      "source_urls": [
+        "https://www.stats.gov.cn/"
+      ],
+      "output_file": "posts/2026-12/2026-12-27/articles/1258-不买房-不借钱-不消费-普通人观念彻底变了.md",
+      "emailed": false,
+      "strategy_bucket": "curated_beta",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/68",
+      "direction": "家庭开支",
+      "planned_direction": "家庭开支",
+      "actual_direction": "家庭开支",
+      "planned_pool": "beta",
+      "actual_pool": "beta",
+      "value_score": 38,
+      "heat_level": "H2",
+      "angle": "不扯房价，用前11月存款+10.13万亿、贷款-1.8万亿、吃类+14.7%用类-0.4%拆透30-50岁消费借钱观念大逆转",
+      "structure_type": "饭桌现场开场 + 数据印证 + 三层观念拆解"
     }
   ]
 }
