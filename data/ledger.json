@@ -1107,6 +1107,29 @@
       "heat_level": "H2",
       "angle": "打破4S店年底催单焦虑，说清2027元旦起插混/增程收车船税、纯电不收、购置税继续减半的真实账本",
       "structure_type": "破除谣言开场 + 三类变化对照 + 算清真实花销"
+    },
+    {
+      "created_at": "2026-12-27T13:44:43+08:00",
+      "slot_id": "2026-12-27:long:desk_manual_yearend",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2026年底普通家庭资产三本账（股市、二手房、定期存款）实证盘点",
+      "title": "2026年底对账：股市、房子和存款，谁最伤钱包",
+      "source_urls": [],
+      "output_file": "posts/2026-12/2026-12-27/articles/1344-2026年底对账-股市-房子和存款-谁最伤钱包.md",
+      "emailed": false,
+      "strategy_bucket": "curated_manual_evening",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/71",
+      "direction": "家庭开支",
+      "planned_direction": "家庭开支",
+      "actual_direction": "家庭开支",
+      "planned_pool": "beta",
+      "actual_pool": "beta",
+      "value_score": 34,
+      "heat_level": "H2",
+      "angle": "用2026年全年公开硬数据逐笔拆解200万房、10万股市与10万定存到期续存的真实体感落差",
+      "structure_type": "标准账本破题—股市/房子/存款三笔硬账拆解—旧账本翻篇核心判断—三条家庭底线原则"
     }
   ]
 }
