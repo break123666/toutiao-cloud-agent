@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 BANNED_TITLE_WORDS: tuple[str, ...] = (
     "震惊",
@@ -111,6 +112,12 @@ def _find_foreign_jargon(text: str) -> list[str]:
     return found
 
 
+def headline_shorthand(title: str) -> bool:
+    """Catch compensation formulas and internal job abbreviations in final titles."""
+    text = re.sub(r'[\s\u200b\ufeff]+', '', unicodedata.normalize('NFKC', title)).upper()
+    return bool(re.search(r'采销|(?<![A-Z])(?:\d+(?:\.\d+)?N(?![A-Z0-9])|N\+\d+)', text))
+
+
 def check_draft_quality(*, mode: str, track: str, title: str, body: str) -> list[str]:
     """Return a list of blocking quality/compliance issues; empty list means ready to publish."""
     issues: list[str] = []
@@ -132,6 +139,8 @@ def check_draft_quality(*, mode: str, track: str, title: str, body: str) -> list
     for w in TITLE_JARGON_BLOCKLIST:
         if w in clean_title:
             issues.append(f"标题含财报/宏观黑话「{w}」：30-50岁普通人饭桌上不说这词，请翻成大白话动作（如进账/亏了/发不出工资/卖不掉）")
+    if headline_shorthand(clean_title):
+        issues.append("标题含补偿公式或内部岗位简称，改用可核实的日常表述，保留条件和适用人群")
     title_foreign = _find_foreign_jargon(clean_title)
     if title_foreign:
         issues.append(f"标题含生僻英文洋名「{', '.join(title_foreign[:3])}」：必须改用中国读者看得懂的中文名或行业大词")

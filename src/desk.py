@@ -10,7 +10,7 @@ from .dedup import BJT,load_ledger,filter_fresh_news,is_similar_topic,count_day_
 from .desk_review import review, load
 from .llm_client import extract_json_object
 from .news_fetcher import fetch_news,fetch_article_full_text,fetch_cross_source_coverage
-from .quality_gate import check_draft_quality
+from .quality_gate import check_draft_quality, headline_shorthand
 from .publish_local import publish_local
 
 START='2026-12-28'
@@ -384,7 +384,7 @@ def valid(raw,items,batch,avoid):
         winner=next((v for v in options if not check_draft_quality(mode=mode,track='hot',title=v,body=body)
                      and not any(is_similar_topic(v,a) for a in avoid)),None)
         if not winner:continue
-        if winner!=title and len(title)<=28:continue
+        if winner!=title and len(title)<=28 and not headline_shorthand(title):continue
         title=winner
         alts=[v for v in options if v!=title and not check_draft_quality(mode=mode,track='hot',title=v,body=body)]
         act_dir=str(row.get('actual_direction') or '').strip()
