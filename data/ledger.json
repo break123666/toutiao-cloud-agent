@@ -956,6 +956,31 @@
       "heat_level": "NA",
       "angle": "大平台嘴上说只丢了少量现金，链上数据却显示被提走8640万美元，加密平台的安全漏洞到底失控到什么程度？",
       "structure_type": "口径落差证据破题—同月多起大案对照—AI把漏洞利用变成流水线—安全预算转向与行业底线"
+    },
+    {
+      "created_at": "2026-12-27T11:30:53+08:00",
+      "slot_id": "2026-12-27:long:desk1130",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "欠薪、关店到复活，河南麦当劳摇摆的48小时",
+      "title": "年现金流超5000万，河南麦当劳咋欠薪停摆？",
+      "source_urls": [
+        "https://www.jiemian.com/article/15491901.html"
+      ],
+      "output_file": "posts/2026-12/2026-12-27/articles/1130-年现金流超5000万-河南麦当劳咋欠薪停摆.md",
+      "emailed": false,
+      "strategy_bucket": "curated_alpha",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/65",
+      "direction": "商业兴衰",
+      "planned_direction": "商业兴衰",
+      "actual_direction": "商业兴衰",
+      "planned_pool": "alpha",
+      "actual_pool": "alpha",
+      "value_score": 33,
+      "heat_level": "NA",
+      "angle": "很多人默认麦当劳这种大牌稳赚不赔，河南代理方还把店扩到100多家、年现金流做到5000多万，为什么反而会先欠薪再大面积停摆？",
+      "structure_type": "B 反差并列 + F 反常识结论"
     }
   ]
 }
