@@ -1081,6 +1081,32 @@
       "heat_level": "H2",
       "angle": "只剩4天截止的两笔实用钱袋子提醒：3600元免税育儿补贴与2027个税一键带入",
       "structure_type": "紧迫倒计时 + 两笔账清单 + 实用提醒"
+    },
+    {
+      "created_at": "2026-12-27T13:00:02+08:00",
+      "slot_id": "2026-12-27:long:desk1030",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2027年1月1日起插混增程取消免征车船税，私家纯电与购置税减半政策拆解",
+      "title": "4天后绿牌车船税大变！插混增程不再免税，纯电啥情况？",
+      "source_urls": [
+        "https://www.mof.gov.cn/",
+        "https://www.chinatax.gov.cn/"
+      ],
+      "output_file": "posts/2026-12/2026-12-27/articles/1259-4天后绿牌车船税大变-插混增程不再免税-纯电啥情况.md",
+      "emailed": false,
+      "strategy_bucket": "curated_beta",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/70",
+      "direction": "家庭开支",
+      "planned_direction": "家庭开支",
+      "actual_direction": "家庭开支",
+      "planned_pool": "beta",
+      "actual_pool": "beta",
+      "value_score": 37,
+      "heat_level": "H2",
+      "angle": "打破4S店年底催单焦虑，说清2027元旦起插混/增程收车船税、纯电不收、购置税继续减半的真实账本",
+      "structure_type": "破除谣言开场 + 三类变化对照 + 算清真实花销"
     }
   ]
 }
