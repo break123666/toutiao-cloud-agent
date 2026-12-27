@@ -124,6 +124,21 @@ class DeskTests(unittest.TestCase):
         )
         self.assertTrue(any('藏主语' in x for x in bad_issues))
         self.assertTrue(any('英文' in x for x in bad_issues))
+        # Financial jargon like "现金流" in title must be hard-blocked; plain sharp title passes
+        jargon_issues = check_draft_quality(
+            mode='long',
+            track='hot',
+            title='年现金流超5000万，河南麦当劳咋欠薪停摆？',
+            body='测试正文内容。' * 250,
+        )
+        self.assertTrue(any('黑话' in x for x in jargon_issues))
+        plain_issues = check_draft_quality(
+            mode='long',
+            track='hot',
+            title='麦当劳都能干到发不出工资！河南100多家店，被总部收回了',
+            body='测试正文内容。' * 250,
+        )
+        self.assertEqual(plain_issues, [])
         # Overseas crypto news must be filtered out before entering candidate pool
         crypto_pool = [
             NewsItem('新浪财经', 'Coinbase圣诞日遭攻击 加密盗窃破百亿美元', 'https://finance.sina.com.cn/stock/1.shtml', '', '加密货币交易所被盗8640万美元', 'Coinbase 加密货币稳定币被盗' * 80),

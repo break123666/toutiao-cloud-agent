@@ -67,6 +67,25 @@ STOCK_ADVICE_REDLINES: tuple[str, ...] = (
 )
 
 
+# 30-50岁普通人饭桌上绝不会说的财报/宏观黑话（标题硬拦截，必须翻译成“进账/流水/赚了亏了/发不出工资/卖不掉”等大白话）
+TITLE_JARGON_BLOCKLIST: tuple[str, ...] = (
+    "现金流",
+    "毛利率",
+    "净利率",
+    "市盈率",
+    "净息差",
+    "归母",
+    "扣非",
+    "同比",
+    "环比",
+    "社零",
+    "住户贷款",
+    "边际缓和",
+    "流动性",
+    "资产负债表",
+    "估值修复",
+)
+
 # 允许在中文语境中自然出现的少量通用缩写（其余长英文词一律按“生僻洋名”计数拦阻）
 ALLOWED_ENGLISH_TOKENS: frozenset[str] = frozenset({
     "AI", "APP", "GDP", "CPI", "PPI", "IPO", "ETF", "SUV", "MPV", "ABS",
@@ -110,6 +129,9 @@ def check_draft_quality(*, mode: str, track: str, title: str, body: str) -> list
     for w in VAGUE_TITLE_SUBJECTS:
         if w in clean_title:
             issues.append(f"标题藏主语「{w}」：头条算法无法抽实体关键词，读者看不懂是谁，必须直呼具体名称或大众行业大词")
+    for w in TITLE_JARGON_BLOCKLIST:
+        if w in clean_title:
+            issues.append(f"标题含财报/宏观黑话「{w}」：30-50岁普通人饭桌上不说这词，请翻成大白话动作（如进账/亏了/发不出工资/卖不掉）")
     title_foreign = _find_foreign_jargon(clean_title)
     if title_foreign:
         issues.append(f"标题含生僻英文洋名「{', '.join(title_foreign[:3])}」：必须改用中国读者看得懂的中文名或行业大词")
