@@ -103,3 +103,24 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(holiday_ev['heat_level'], 'NA')
         # 5. Alpha slots rotate by day instead of hard-locking to fixed times
         self.assertNotEqual(desk.alpha_slots_for_day('2026-12-27'), desk.alpha_slots_for_day('2026-12-28'))
+
+    def test_block_vague_subject_and_foreign_jargon(self):
+        from src.quality_gate import check_draft_quality
+        from src.news_fetcher import NewsItem
+        # Exact incident #64 title ("巨头" hidden subject) & foreign jargon body must be hard-blocked
+        bad_issues = check_draft_quality(
+            mode='long',
+            track='hot',
+            title='被盗8640万美元，巨头嘴里怎么成了少量？',
+            body='Coinbase 安全官 Jeff Lunglhofer 称少量，Binance Holdings Ltd. 与 Chainalysis 和 CrowdStrike 数据显示。' + '测试正文。' * 300,
+        )
+        self.assertTrue(any('藏主语' in x for x in bad_issues))
+        self.assertTrue(any('英文' in x for x in bad_issues))
+        # Overseas crypto news must be filtered out before entering candidate pool
+        crypto_pool = [
+            NewsItem('新浪财经', 'Coinbase圣诞日遭攻击 加密盗窃破百亿美元', 'https://finance.sina.com.cn/stock/1.shtml', '', '加密货币交易所被盗8640万美元', 'Coinbase 加密货币稳定币被盗' * 80),
+        ]
+        with patch('src.desk.fetch_news', return_value=crypto_pool), \
+             patch('src.desk.fetch_cross_source_coverage', return_value=[]):
+            res = desk.sources({'version': 1, 'entries': []})
+        self.assertEqual(res, {})

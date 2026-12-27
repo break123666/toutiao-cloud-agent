@@ -15,6 +15,26 @@ BANNED_TITLE_WORDS: tuple[str, ...] = (
     "看哭了",
 )
 
+# 标题严禁藏主语：头条推荐系统靠标题抽实体关键词做冷启动，用“巨头/大厂/某平台”替代具体名字会直接判死
+VAGUE_TITLE_SUBJECTS: tuple[str, ...] = (
+    "巨头",
+    "大厂",
+    "大平台",
+    "头部平台",
+    "某平台",
+    "某公司",
+    "某企业",
+    "某品牌",
+    "某银行",
+    "某车企",
+    "某巨头",
+    "这家公司",
+    "这家企业",
+    "这家平台",
+    "业内龙头",
+    "行业龙头",
+)
+
 AI_SLOP_PHRASES: tuple[str, ...] = (
     "综上所述",
     "总而言之",
@@ -47,6 +67,31 @@ STOCK_ADVICE_REDLINES: tuple[str, ...] = (
 )
 
 
+# 允许在中文语境中自然出现的少量通用缩写（其余长英文词一律按“生僻洋名”计数拦阻）
+ALLOWED_ENGLISH_TOKENS: frozenset[str] = frozenset({
+    "AI", "APP", "GDP", "CPI", "PPI", "IPO", "ETF", "SUV", "MPV", "ABS",
+    "CEO", "CFO", "CTO", "VIP", "PPT", "PDF", "USB", "GPS", "WiFi", "WIFI",
+    "ICU", "CT", "MRI", "USD", "RMB", "CNY", "WTI", "OPEC", "NATO",
+    "Meta", "Apple", "Tesla", "OpenAI", "DeepSeek",
+})
+
+
+def _find_foreign_jargon(text: str) -> list[str]:
+    """Find unfamiliar English words (len >= 4) that alienate mainstream 30-50yo Toutiao readers."""
+    found: list[str] = []
+    seen: set[str] = set()
+    for tok in re.findall(r"\b[A-Za-z]{4,}\b", text or ""):
+        if tok in ALLOWED_ENGLISH_TOKENS or tok.upper() in ALLOWED_ENGLISH_TOKENS:
+            continue
+        low = tok.lower()
+        if low in ("http", "https", "html", "shtml", "true", "false"):
+            continue
+        if low not in seen:
+            seen.add(low)
+            found.append(tok)
+    return found
+
+
 def check_draft_quality(*, mode: str, track: str, title: str, body: str) -> list[str]:
     """Return a list of blocking quality/compliance issues; empty list means ready to publish."""
     issues: list[str] = []
@@ -62,6 +107,15 @@ def check_draft_quality(*, mode: str, track: str, title: str, body: str) -> list
     for w in BANNED_TITLE_WORDS:
         if w in clean_title:
             issues.append(f"标题含低质禁用词「{w}」")
+    for w in VAGUE_TITLE_SUBJECTS:
+        if w in clean_title:
+            issues.append(f"标题藏主语「{w}」：头条算法无法抽实体关键词，读者看不懂是谁，必须直呼具体名称或大众行业大词")
+    title_foreign = _find_foreign_jargon(clean_title)
+    if title_foreign:
+        issues.append(f"标题含生僻英文洋名「{', '.join(title_foreign[:3])}」：必须改用中国读者看得懂的中文名或行业大词")
+    body_foreign = _find_foreign_jargon(clean_body)
+    if len(body_foreign) > 2:
+        issues.append(f"正文生僻英文词过多（{len(body_foreign)}个：{', '.join(body_foreign[:4])}），请改说中文人话（有中文名必须写中文，如“币安”）")
 
     # 2. Body length & concrete-number density (anti-water)
     numbers = re.findall(r"\d+(?:\.\d+)?", clean_body)
