@@ -1,43 +1,15 @@
 name: Cloud editorial desk
 on:
   schedule:
-    - cron: '23 23 * * *'  # BJT slot 0720 (flash)
-    - cron: '55 23 * * *'  # BJT slot 0750 (long)
-    - cron: '30 0 * * *'   # BJT slot 0825 (long)
-    - cron: '7 1 * * *'    # BJT slot 0900 (long)
-    - cron: '35 1 * * *'   # BJT slot 0930 (flash)
-    - cron: '5 2 * * *'    # BJT slot 1000 (long)
-    - cron: '35 2 * * *'   # BJT slot 1030 (long)
-    - cron: '5 3 * * *'    # BJT slot 1100 (flash)
-    - cron: '35 3 * * *'   # BJT slot 1130 (long)
-    - cron: '7 4 * * *'    # BJT slot 1200 (long)
-    - cron: '35 4 * * *'   # BJT slot 1230 (flash)
-    - cron: '5 5 * * *'    # BJT slot 1300 (long)
-    - cron: '35 5 * * *'   # BJT slot 1330 (long)
-    - cron: '5 6 * * *'    # BJT slot 1400 (flash)
-    - cron: '35 6 * * *'   # BJT slot 1430 (long)
-    - cron: '5 7 * * *'    # BJT slot 1500 (long)
-    - cron: '35 7 * * *'   # BJT slot 1530 (flash)
-    - cron: '5 8 * * *'    # BJT slot 1600 (long)
-    - cron: '35 8 * * *'   # BJT slot 1630 (long)
-    - cron: '7 9 * * *'    # BJT slot 1700 (long)
-    - cron: '30 9 * * *'   # BJT slot 1725 (flash)
-    - cron: '57 9 * * *'   # BJT slot 1752 (long)
-    - cron: '23 10 * * *'  # BJT slot 1820 (flash)
-    - cron: '55 10 * * *'  # BJT slot 1850 (long)
-    - cron: '25 11 * * *'  # BJT slot 1920 (long)
-    - cron: '55 11 * * *'  # BJT slot 1950 (flash)
-    - cron: '25 12 * * *'  # BJT slot 2020 (long)
-    - cron: '55 12 * * *'  # BJT slot 2050 (long)
-    - cron: '25 13 * * *'  # BJT slot 2120 (flash)
-    - cron: '55 13 * * *'  # BJT slot 2150 (long)
+    - cron: '35 3 * * *'   # BJT slot 1130 (long, 7-day cold-start focus)
+    - cron: '35 11 * * *'  # BJT slot 1930 (long, 7-day cold-start focus)
   workflow_dispatch:
     inputs:
       test_slot:
         description: '只试稿，不发 Issue 或提交'
         type: choice
-        options: ['1820','0900','0720','1020','1200','1420','1700','2000']
-        default: '1820'
+        options: ['1130','1930']
+        default: '1130'
 permissions:
   contents: read
 jobs:

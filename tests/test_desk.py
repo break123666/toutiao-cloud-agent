@@ -10,8 +10,8 @@ from src.main import run
 
 class DeskTests(unittest.TestCase):
     def test_release(self):
-        self.assertEqual(desk.plan(datetime(2026,12,26,17,tzinfo=BJT)),([],[]))
-        now=datetime(2026,12,27,tzinfo=BJT)
+        self.assertEqual(desk.plan(datetime(2026,12,27,17,tzinfo=BJT)),([],[]))
+        now=datetime(2026,12,28,tzinfo=BJT)
         seen=set()
         batches=set()
         for m in range(0,1440,5):
@@ -19,10 +19,10 @@ class DeskTests(unittest.TestCase):
             batches.update(b)
             self.assertLessEqual(len(d),1)
             seen.update(d)
-        self.assertEqual(batches,{0,1,2,3,4,5})
-        self.assertEqual(len(seen),30)
-        self.assertEqual(sum(s[1]=='long' for s in desk.SLOTS),20)
-        self.assertEqual(sum(s[1]=='flash' for s in desk.SLOTS),10)
+        self.assertEqual(batches,{0,1})
+        self.assertEqual(seen,{'1130','1930'})
+        self.assertEqual(sum(s[1]=='long' for s in desk.SLOTS),2)
+        self.assertEqual(sum(s[1]=='flash' for s in desk.SLOTS),0)
 
     def test_fast_lane(self):
         now=datetime(2026,12,27,13,0,tzinfo=BJT)
@@ -41,11 +41,11 @@ class DeskTests(unittest.TestCase):
 
     def test_title_and_evidence(self):
         items={'0':dict(text='材料'*330,title='原报道',url='https://example.org/news')}
-        row=dict(id='0',slot='0720',title='测试超长标题'*6,body=('测试正文。'*18+'\n\n')*3,
+        row=dict(id='0',slot='1130',title='测试超长标题'*6,body=('测试正文。'*75+'\n\n')*3,
                  alts=['同一笔费用究竟该由谁付','原来还要再多算这一笔钱'],angle='费用',structure='算例',comparison='待核')
         v=desk.valid(dict(drafts=[row,row]),items,0,[])
         self.assertEqual(len(v),1)
-        self.assertEqual(v['0720']['title'],row['alts'][0])
+        self.assertEqual(v['1130']['title'],row['alts'][0])
         self.assertFalse(desk.valid(dict(drafts=[dict(row,id='9')]),items,0,[]))
         self.assertFalse(desk.valid(dict(drafts=[dict(row,body='建议买入'+row['body'])]),items,0,[]))
         self.assertFalse(desk.valid(dict(drafts=[row]),items,1,[]))
