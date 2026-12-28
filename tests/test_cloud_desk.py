@@ -50,7 +50,7 @@ class CloudDeskTest(TestCase):
 
     def test_release_is_exactly_reviewed(self):
         clock=datetime(2026,12,28,11,35,tzinfo=c.BJT)
-        d=dict(title='测试专用标题需与审稿一致',topic='测试数据',body='原始测试正文',alts=['不能同步的另一个标题'],
+        d=dict(actual_direction=c.desk.DIRECTIONS['C'],title='测试专用标题需与审稿一致',topic='测试数据',body='原始测试正文',alts=['不能同步的另一个标题'],
                url='https://example.org/source',model=DEEP,angle='反常决策',structure='时间线')
         env=dict(GITHUB_EVENT_NAME='schedule',GITHUB_REF='refs/heads/main',GITHUB_RUN_ATTEMPT='1',TIME_SLOT='35 3 * * *',
                  GITHUB_REPOSITORY='tests/demo',GITHUB_TOKEN='test')
@@ -70,4 +70,12 @@ class CloudDeskTest(TestCase):
                 with (root/'metrics/2026-12.csv').open() as f:
                     row=next(csv.DictReader(f))
                 self.assertEqual(row['issue_number'],'4')
-                self.assertEqual(row['direction'],'公司倒闭与重大亏损')
+                self.assertEqual(row['direction'],c.desk.DIRECTIONS['C'])
+
+    def test_rotation(self):
+        ledger={'entries':[{'actual_direction':'旧稿'}]}
+        for key in 'ABCBCAA':
+            expected=c.desk.DIRECTIONS[key]
+            self.assertEqual(c.desk.trial_direction(ledger),expected)
+            ledger['entries'].append({'actual_direction':expected})
+        self.assertEqual(c.desk.trial_direction({'entries':[{'actual_direction':c.desk.DIRECTIONS['C']}]}),c.desk.DIRECTIONS['A'])

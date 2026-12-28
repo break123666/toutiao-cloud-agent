@@ -67,6 +67,7 @@ def produce(now,t,ledger,trial=False):
     print('Source candidates:',len(items),flush=True)
     if not items:return None,'no evidence'
     avoid=[e.get('title','') for e in recent_entries(ledger,days=7)]
+    direction=desk.trial_direction(ledger)
     today_dirs=[e.get('actual_direction') or e.get('direction','') for e in ledger.get('entries',[]) if str(e.get('created_at','')).startswith(day) and (e.get('actual_direction') or e.get('direction'))]
     planned_pool='alpha' if t in desk.alpha_slots_for_day(day) else 'beta'
     if planned_pool=='alpha':
@@ -83,7 +84,7 @@ def produce(now,t,ledger,trial=False):
     )
     brief=dict(北京时间=now.isoformat(timespec='minutes'),
          本次仓位=slot_pool,
-         优先方向倾向=f'{direction}（软倾向非硬锁：若其他方向出现更高分硬事件且今日未扎堆，可跨方向抢先写，并在 actual_direction 如实写明实际方向）',
+         优先方向倾向=direction,
          今日已写方向=today_dirs,
          体裁='长文1200–1500字，正文不含空白至少1100字' if mode=='long' else '微头条260–420字，第一段少于100字',
          标题要求='主标题和备选均16–22字，不超过28个字符',近稿勿重复=avoid[-24:],
@@ -103,7 +104,9 @@ def produce(now,t,ledger,trial=False):
     draft,reason=check(raw,pool_items,t,avoid)
     if not draft:return None,reason
     source=safe_input(pool_items)[str(raw['id'])]
-    review_in=dict(方向=direction,体裁=mode,原文={k:source[k] for k in ('title','text','source','date')},
+    actual=raw.get('actual_direction')
+    if actual not in desk.DIRECTIONS.values():return None,'unknown trial group'
+    review_in=dict(方向=actual,体裁=mode,原文={k:source[k] for k in ('title','text','source','date')},
                    同题同行标题_供PK=source.get('related',[]),
                    待审稿=dict(标题=draft['title'],备选标题=draft.get('alts',[]),正文=draft['body']))
     verdict=call(GOOGLE,RUBRIC,review_in,3000)
@@ -114,9 +117,9 @@ def produce(now,t,ledger,trial=False):
     draft['model']=model
     draft['planned_pool']=planned_pool
     draft['actual_pool']=chosen.get('pool','watch')
+    draft['direction']=actual
     draft['planned_direction']=direction
-    act_dir=str(raw.get('actual_direction') or '').strip()
-    draft['actual_direction']=act_dir if (act_dir and len(act_dir)<=20 and '\n' not in act_dir) else direction
+    draft['actual_direction']=actual
     draft['value_score']=chosen.get('value_score',0)
     draft['heat_level']=chosen.get('heat_level','NA')
     return draft,'accepted'
@@ -158,7 +161,7 @@ def deliver(now,t,draft):
                  title=draft['title'],source_urls=[draft['url']],output_file=str(path.relative_to(ROOT_DIR)),
                  emailed=False,strategy_bucket=f"curated_{actual_pool}")
     entry=ledger['entries'][-1]
-    entry.update(issue_url=url,angle=draft['angle'],direction=direction,
+    entry.update(issue_url=url,angle=draft['angle'],direction=actual_dir,
                  planned_direction=planned_dir,actual_direction=actual_dir,
                  planned_pool=planned_pool,actual_pool=actual_pool,
                  structure_type=draft['structure'],reviewer=GOOGLE,
