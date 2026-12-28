@@ -1130,6 +1130,31 @@
       "heat_level": "H2",
       "angle": "用2026年全年公开硬数据逐笔拆解200万房、10万股市与10万定存到期续存的真实体感落差",
       "structure_type": "标准账本破题—股市/房子/存款三笔硬账拆解—旧账本翻篇核心判断—三条家庭底线原则"
+    },
+    {
+      "created_at": "2026-12-28T13:17:40+08:00",
+      "slot_id": "2026-12-28:long:desk1130",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "ST易购（苏宁）连续低于1元面值警戒线，市值跌破90亿",
+      "title": "连夜掏2.5亿护盘没守住，苏宁市值跌破90亿了",
+      "source_urls": [
+        "https://quote.eastmoney.com/sz002024.html"
+      ],
+      "output_file": "posts/2026-12/2026-12-28/articles/1317-连夜掏2-5亿护盘没守住-苏宁市值跌破90亿了.md",
+      "emailed": false,
+      "strategy_bucket": "curated_beta",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/73",
+      "direction": "公司倒闭与重大亏损",
+      "planned_direction": "公司倒闭与重大亏损",
+      "actual_direction": "公司倒闭与重大亏损",
+      "planned_pool": "beta",
+      "actual_pool": "beta",
+      "value_score": 34,
+      "heat_level": "H2",
+      "angle": "昔日家电连锁霸主为何跌破1元红线、市值跌破90亿",
+      "structure_type": "悬念开篇+三步复盘+普通人账本"
     }
   ]
 }
