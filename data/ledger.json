@@ -1183,6 +1183,29 @@
       "heat_level": "H2",
       "angle": "老板当年风光捐款分红与如今学员判退3.45万改月退300、股价破1元的极致反差",
       "structure_type": "饭桌明白人反差叙事+拍桌子结尾提问"
+    },
+    {
+      "created_at": "2026-12-29T14:19:59+08:00",
+      "slot_id": "2026-12-29:long:desk_manual_jinke",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "金科跌到0.41元锁定面值退市，近13万户股东何去何从",
+      "title": "金科0.41元锁定退市！近13万户股东，下一个是绿地？",
+      "source_urls": [],
+      "output_file": "posts/2026-12/2026-12-29/articles/1419-金科0-41元锁定退市-近13万户股东-下一个是绿地.md",
+      "emailed": false,
+      "strategy_bucket": "curated_manual",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/75",
+      "direction": "股市与公司",
+      "planned_direction": "股市与公司",
+      "actual_direction": "股市与公司",
+      "planned_pool": "beta",
+      "actual_pool": "beta",
+      "value_score": 35,
+      "heat_level": "H2",
+      "angle": "公司做完债务重整不等于股票安全，用金科五个月退市讲透重整风险与退市后持股去向",
+      "structure_type": "0.41元锁退市破题—1470亿重整摘帽到退市反差—重整不等于安全—退市板块去向—荣盛与绿地悬念"
     }
   ]
 }
