@@ -1258,6 +1258,32 @@
       "heat_level": "H3",
       "angle": "结合2027国补新政复盘三年7000亿安排下普通人踩过的先涨后补、抢券透支与名单切换坑",
       "structure_type": "新政切入+三年三坑复盘+2027新政避坑+固定关注收口"
+    },
+    {
+      "created_at": "2026-12-30T19:13:54+08:00",
+      "slot_id": "2026-12-30:long:desk1930",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "绿地控股前三大股东刚公告8.375亿增持实施完毕，12月30日却封死跌停报0.60元，连续9个交易日低于1元",
+      "title": "三大股东砸8亿都没兜住，绿地今天跌停，股价只剩6毛钱",
+      "source_urls": [
+        "https://quote.eastmoney.com/sh600606.html",
+        "https://data.eastmoney.com/notices/stock/600606.html"
+      ],
+      "output_file": "posts/2026-12/2026-12-30/articles/1913-三大股东砸8亿都没兜住-绿地今天跌停-股价只剩6毛钱.md",
+      "emailed": false,
+      "strategy_bucket": "curated_beta",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/78",
+      "direction": "公司倒闭与重大亏损",
+      "planned_direction": "公司倒闭与重大亏损",
+      "actual_direction": "公司倒闭与重大亏损",
+      "planned_pool": "beta",
+      "actual_pool": "beta",
+      "value_score": 38,
+      "heat_level": "H3",
+      "angle": "拆穿大股东增持等于见底安全的错觉，真诚劝有家庭的普通人别拿养家钱冲动赌低价风险股",
+      "structure_type": "跌停反差切入+增持落地反跌停两层拆解+12.55万户股东真诚劝告"
     }
   ]
 }
