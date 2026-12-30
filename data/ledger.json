@@ -1232,6 +1232,32 @@
       "heat_level": "H3",
       "angle": "8年前因提醒老人慎喝鸿茅药酒被押98天的医生谭秦东47岁离世，致敬为众人抱薪者",
       "structure_type": "突发讣告切入+8年时间线回顾+普通家庭共鸣收尾"
+    },
+    {
+      "created_at": "2026-12-30T11:33:07+08:00",
+      "slot_id": "2026-12-30:long:desk1130",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2027年以旧换新国补名单大换血（手机家电燃油车退出、无旧车新购新能源车最高补1.3万），复盘三年7000亿安排下普通人踩过的坑",
+      "title": "冰箱手机明年不再国补，国补这三年，大家真的省钱了吗？",
+      "source_urls": [
+        "https://www.ndrc.gov.cn/",
+        "https://www.news.cn/"
+      ],
+      "output_file": "posts/2026-12/2026-12-30/articles/1132-冰箱手机明年不再国补-国补这三年-大家真的省钱了吗.md",
+      "emailed": false,
+      "strategy_bucket": "curated_beta",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/77",
+      "direction": "财经民生避坑复盘",
+      "planned_direction": "财经民生避坑复盘",
+      "actual_direction": "财经民生避坑复盘",
+      "planned_pool": "beta",
+      "actual_pool": "beta",
+      "value_score": 36,
+      "heat_level": "H3",
+      "angle": "结合2027国补新政复盘三年7000亿安排下普通人踩过的先涨后补、抢券透支与名单切换坑",
+      "structure_type": "新政切入+三年三坑复盘+2027新政避坑+固定关注收口"
     }
   ]
 }
