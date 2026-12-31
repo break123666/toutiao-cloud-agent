@@ -90,7 +90,7 @@ def produce(now,t,ledger,trial=False):
          标题要求='主标题和备选均16–22字，不超过28个字符',近稿勿重复=avoid[-24:],
          同龄观察_小时编号体裁实发标题展现阅读点击率角度=desk.recent_stats(day)[-12:],
          编辑复测建议=desk.review_notes(day),资料=safe_input(pool_items))
-    system=(ROOT_DIR/'prompts/cloud_writer.md').read_text()
+    system=desk.editorial_skill()+(ROOT_DIR/'prompts/cloud_writer.md').read_text()
     model=DEEP
     try:
         raw=call(model,system,brief,16384 if mode=='long' else 8192)

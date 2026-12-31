@@ -13,6 +13,12 @@ from .news_fetcher import fetch_news,fetch_article_full_text,fetch_cross_source_
 from .quality_gate import check_draft_quality, headline_shorthand
 from .publish_local import publish_local
 
+def editorial_skill():
+    skill=(ROOT_DIR/'skills/toutiao-mimeng/SKILL.md').read_text(encoding='utf-8')
+    body=skill.split('\n---\n',1)[1].strip()
+    if not body:raise ValueError('Empty toutiao-mimeng skill')
+    return body+'\n\n'
+
 START='2026-12-28'
 STATE=ROOT_DIR.parent/'private-desk'
 DIRECTIONS={'A':'A 企业反常动作与金额','B':'B 上市公司危机与具体人群利益','C':'C 家庭账单与消费损失'}
@@ -356,7 +362,7 @@ def compose(now, batch, items, avoid, stats, last, active_slots=None):
 - 先逐条细看所选素材的 `related`（同题全网同行标题），拆解同行把哪个主语、体量坐标或冲突亮点放到了最前面；复刻其最有效的爆款结构，**严禁抄袭原句，且必须挖出同行漏掉的更刺眼细节或更狠的算账切口**！
 - **6 套已验证结构（长微分离）**：长文主打「B 反差并列（同一主体两套待遇或两笔硬数对撞，如账上672亿 vs 一年内要还1605亿）/ D 归因逼问（钱进谁兜、代价谁扛）/ F 反常识结论（如卖了1340亿亏了885亿为什么越卖越亏）」；微头条首句只装 1 个实体 + 1 个钩子，主打「A 数字除法（把大数除成“一天亏2.4亿”这类单位量）/ C 荒诞细节 / E 后果前置（先说谁挨刀）」。
 - **绝不藏主语，善用真实中文「借坐标」**：严禁用“巨头、大厂、龙头、大平台、某公司、某企业”糊弄！国民级大主体（万科、比亚迪、宁德时代、华为、茅台、娃哈哈、社保、医保、养老金、新能源车等）直呼其名；陌生/区域品牌绝不裸奔，必须借原文真实体量/地位中文修饰立住分量（如“管着1300家酒店的开元名都”“估值175亿的旅游独角兽”，严禁虚构“史上最大”）。
-- **自然顺口高于硬凹模板 + 饭桌测试锐化标题 + 禁替被告说话 + 全篇中文人话**：6 套结构只是工具，**严禁为了硬凑数字或硬套公式把标题凹得拗口读不通**；**标题严禁出现“现金流/同比/环比/毛利率/社零/住户贷款/流动性”等财报宏观黑话**！写完正文构思后，忘掉新闻原文表皮，专门做一次**【饭桌测试】**——问自己“在饭桌上讲给 40 岁朋友听，哪一句最让他震惊？”（例：别写《年现金流超5000万，河南麦当劳咋欠薪停摆？》，要剥皮锐化成《麦当劳都能干到发不出工资！河南100多家店，被总部收回了》）。严禁把被投诉方的公关辩解词（“回应未强制”“称少量”“曾要等”）放进标题替被告洗白；全篇说中国普通人听得懂的中文，严禁照抄英文人名和英文公司全称（有中文名必须写中文如“币安”，绝不写 `Binance Holdings Ltd.`）。
+- **自然顺口高于硬凹模板 + 饭桌测试锐化标题 + 禁替被告说话 + 全篇中文人话**：6 套结构只是工具，**严禁为了硬凑数字或硬套公式把标题凹得拗口读不通**；**标题严禁出现“现金流/同比/环比/毛利率/社零/住户贷款/流动性”等财报宏观黑话**！写完正文构思后，忘掉新闻原文表皮，专门做一次**【饭桌测试】**——问自己“在饭桌上讲给身边的朋友听，哪一句最让他震惊？”（例：别写《年现金流超5000万，河南麦当劳咋欠薪停摆？》，要剥皮锐化成《麦当劳都能干到发不出工资！河南100多家店，被总部收回了》）。严禁把被投诉方的公关辩解词（“回应未强制”“称少量”“曾要等”）放进标题替被告洗白；全篇说中国普通人听得懂的中文，严禁照抄英文人名和英文公司全称（有中文名必须写中文如“币安”，绝不写 `Binance Holdings Ltd.`）。
 - 在 `title_keywords` 列出 2–3 个标题里真实的中文分发词，并确保主标题和 2 个 `alts` 分别测试不同高点击切口（后一关【亮点评委】会把你的 3 个标题与同题同行标题直接 PK，择优或一票否决！）。
 
 有 Muse/豆包复测建议时仅选符合本题的一项写进 lesson 并落实到本稿，说明要观察的变化。先据同龄数据同体裁对照一强一弱，有同题才比，缺数写待测，不能以阅读冒充涨粉。再选素材：结合量化基础分 `value_score` 与热度等级 `heat_level`，优先把有爆款潜质的高分硬题挑出来。**【严禁“换汤不换药”重复发】**：对照 `近7天已发_禁换汤不换药`，已经发过的同事件/同角度绝不再发！相关大主体只有出现全新进展，或彻底换一个完全不同的利益视角/方向（绝不能今天说一、明天换个说法继续说一）才允许再写，否则直接换题。**【绝不欺骗读者，点进来必须真有收获】**：严禁标题唬人、正文空转水字数！借鉴咪蒙叙事结构，开头第一屏立刻交一条具体证据兑现标题，中间每段必须推进一层新信息或新判断，结尾必须让读者带走至少 1 个实实在在的硬收获（一笔算清的钱袋子账 / 一个避坑判断 / 一个看透商业本质的底层视角）。复测绿地#3反常承诺与万科#41旧印象的落差，避免山姆#16写家庭账转去谈公司增长。参考同题标题另找未解问题，related 仅为线索，不是核实过的事实或爆款。不能拿虚构经历或评论充证据，不复制原文。算账核分母。禁止投资操作建议、未经核实的指控、虚构动机、医疗或法律指导。长文仅选正文>=700字的充足材料写1100–1500字，微头条220–450字、首段不超过100字。标题以16–22个字符为宜，含标点、数字逐个字符计数，上限28。备选须能由同一正文兑现。正文不带标题、链接、来源清单、编辑提示，正文自然交代公开来源、时间和适用范围。
@@ -365,7 +371,7 @@ def compose(now, batch, items, avoid, stats, last, active_slots=None):
     with tempfile.TemporaryDirectory(prefix='toutiao-text-') as tmp:
         p=subprocess.run([str(Path.home()/'.local/bin/agy'),'--disable-slash-commands','--model',
                           'gemini-4-neon-medium','--agent','toutiao-writer','--print-timeout','360s',
-                          '-p',prompt+json.dumps(data,ensure_ascii=False)],cwd=tmp,
+                          '-p',editorial_skill()+prompt+json.dumps(data,ensure_ascii=False)],cwd=tmp,
                          capture_output=True,text=True,check=True,timeout=400)
     return extract_json_object(p.stdout)
 
@@ -428,7 +434,7 @@ def sharpen_title_with_doubao(title, body, mode, alts=None):
     )
     try:
         with tempfile.TemporaryDirectory(prefix='toutiao-doubao-title-') as tmp:
-            p=subprocess.run([doubao_bin,'-p',prompt],cwd=tmp,capture_output=True,text=True,check=True,timeout=60)
+            p=subprocess.run([doubao_bin,'-p',editorial_skill()+prompt],cwd=tmp,capture_output=True,text=True,check=True,timeout=60)
         # Skip leading {"type":"session",...} line from doubao CLI before extracting JSON
         lines=[ln for ln in (p.stdout or '').splitlines() if '"session_id"' not in ln]
         v=extract_json_object('\n'.join(lines))
@@ -454,7 +460,7 @@ def blind_title_check(title, mode, alts=None, peer_titles=None):
         "严格执行【6条一票否决硬标准】，只有“过”和“毙”，没有“还行”：\n"
         "1. 【否决1·无实体/缺坐标】：出现“巨头/大厂/龙头/某平台/这家公司”藏主语、生僻英文洋名、或陌生小牌子没加真实中文体量坐标裸奔 → 毙！\n"
         "2. 【否决2·无落差/平淡通稿】：盖住正文3秒说不出“反常在哪”，或替被告复述公关口径（如“回应未强制”“称少量”）→ 毙！\n"
-        "3. 【否决3·无利益/受众跑偏】：远离中国 30–50 岁主力青中年（30+ 职场/买车/房贷/消费避坑，40+ 企业兴衰/资产/生意/家庭开支）的海外币圈、外国地方政客琐事，或写成纯 55–65 岁退休老年养生腔、动辄套用“45岁/50岁最怕”爹味说教 → 毙！\n"
+        "3. 【否决3·无利益/受众跑偏】：远离以五十岁上下为主的普通读者的海外币圈、外国地方政客琐事，或写成纯 55–65 岁退休老年养生腔、动辄套用“45岁/50岁最怕”爹味说教 → 毙！\n"
         "4. 【否决4·无证据锚】：出现“史上最大/第一/遥遥领先/震惊”等无依据虚夸词 → 毙！\n"
         "5. 【否决5·无落点】：结尾温吞平淡，评论区开不了火 → 毙！\n"
         "6. 【否决6·饭桌测试不过关/财报黑话/把答案剧透完】：标题出现普通人饭桌上绝不会说的财报黑话或冷门词（如“现金流/毛利率/同比环比/基数/超额/拆单/社零/住户贷款/流动性/万方”），或为了省字数剪断主语因果让人看不懂，或把正文答案全剧透完毫无悬念钩子 → 毙！\n"
@@ -468,7 +474,7 @@ def blind_title_check(title, mode, alts=None, peer_titles=None):
     try:
         with tempfile.TemporaryDirectory(prefix='toutiao-title-audit-') as tmp:
             p=subprocess.run([str(Path.home()/'.local/bin/agy'),'--disable-slash-commands','--model',
-                              'gemini-4-neon-medium','--print-timeout','90s','-p',prompt],cwd=tmp,
+                              'gemini-4-neon-medium','--print-timeout','90s','-p',editorial_skill()+prompt],cwd=tmp,
                              capture_output=True,text=True,check=True,timeout=110)
         v=extract_json_object(p.stdout)
         kws=v.get('keywords') or []

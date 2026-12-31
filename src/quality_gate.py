@@ -139,6 +139,8 @@ def check_draft_quality(*, mode: str, track: str, title: str, body: str) -> list
     for w in TITLE_JARGON_BLOCKLIST:
         if w in clean_title:
             issues.append(f"标题含财报/宏观黑话「{w}」：30-50岁普通人饭桌上不说这词，请翻成大白话动作（如进账/亏了/发不出工资/卖不掉）")
+    if re.search(r'(?<![0-9])50岁|五十岁', re.sub(r'[\s\u200b\ufeff]+', '', unicodedata.normalize('NFKC',clean_title))):
+        issues.append('标题不写读者年龄，改为具体处境')
     if headline_shorthand(clean_title):
         issues.append("标题含补偿公式或内部岗位简称，改用可核实的日常表述，保留条件和适用人群")
     title_foreign = _find_foreign_jargon(clean_title)
