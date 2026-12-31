@@ -1309,6 +1309,32 @@
       "heat_level": "H2",
       "angle": "反差写老板押上个人全部身家扛债却仍拉不住股价，只教普通人一件事：可以敬重老板但别因敬重买股票",
       "structure_type": "老熟人温度开篇+两本账清晰区隔+敬重与投资分开核心金句"
+    },
+    {
+      "created_at": "2026-12-31T16:40:55+08:00",
+      "slot_id": "2026-12-31:long:desk1930",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "结合绿地8375万增持、金科一年重整退市与2026大A收官跌幅，写股民舍不得认错的情绪共鸣与三个防身笨办法",
+      "title": "你炒股老亏钱，大概是因为你太讲情义了",
+      "source_urls": [
+        "https://data.eastmoney.com/notices/detail/600606/AN202612231833049156.html",
+        "https://www.thepaper.cn/newsDetail_forward_34823971"
+      ],
+      "output_file": "posts/2026-12/2026-12-31/articles/1640-你炒股老亏钱-大概是因为你太讲情义了.md",
+      "emailed": false,
+      "strategy_bucket": "curated_beta",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/80",
+      "direction": "股民情绪共鸣与避坑方法论",
+      "planned_direction": "股民情绪共鸣与避坑方法论",
+      "actual_direction": "股民情绪共鸣与避坑方法论",
+      "planned_pool": "beta",
+      "actual_pool": "beta",
+      "value_score": 38,
+      "heat_level": "H3",
+      "angle": "从公司命运转向买了它们的人，讲透讲情义套牢心理并给出陌生人测试等三个防身方法论",
+      "structure_type": "套牢心理调侃+绿地金科共鸣+2026大A账单+三个笨办法+体面结尾"
     }
   ]
 }
