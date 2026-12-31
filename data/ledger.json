@@ -1284,6 +1284,31 @@
       "heat_level": "H3",
       "angle": "拆穿大股东增持等于见底安全的错觉，真诚劝有家庭的普通人别拿养家钱冲动赌低价风险股",
       "structure_type": "跌停反差切入+增持落地反跌停两层拆解+12.55万户股东真诚劝告"
+    },
+    {
+      "created_at": "2026-12-31T15:25:53+08:00",
+      "slot_id": "2026-12-31:long:desk1130",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "张近东个人资产全部注入38家苏宁系2387.3亿重整信托，ST易购12月31日收报0.99元仍压1元线下",
+      "title": "苏宁老板押上全部身家，股价还是跌破了1元",
+      "source_urls": [
+        "https://quote.eastmoney.com/sz002024.html"
+      ],
+      "output_file": "posts/2026-12/2026-12-31/articles/1525-苏宁老板押上全部身家-股价还是跌破了1元.md",
+      "emailed": false,
+      "strategy_bucket": "curated_beta",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/79",
+      "direction": "公司倒闭与重大亏损",
+      "planned_direction": "公司倒闭与重大亏损",
+      "actual_direction": "公司倒闭与重大亏损",
+      "planned_pool": "beta",
+      "actual_pool": "beta",
+      "value_score": 36,
+      "heat_level": "H2",
+      "angle": "反差写老板押上个人全部身家扛债却仍拉不住股价，只教普通人一件事：可以敬重老板但别因敬重买股票",
+      "structure_type": "老熟人温度开篇+两本账清晰区隔+敬重与投资分开核心金句"
     }
   ]
 }
