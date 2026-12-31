@@ -86,7 +86,7 @@ def produce(now,t,ledger,trial=False):
          本次仓位=slot_pool,
          优先方向倾向=direction,
          今日已写方向=today_dirs,
-         体裁='长文1200–1500字，正文不含空白至少1100字' if mode=='long' else '微头条260–420字，第一段少于100字',
+         体裁='长文围绕一个问题，证据讲透就停，不凑字数' if mode=='long' else '微头条聚焦一个细节，第一段少于100字，全文不超过680字',
          标题要求='主标题和备选均16–22字，不超过28个字符',近稿勿重复=avoid[-24:],
          同龄观察_小时编号体裁实发标题展现阅读点击率角度=desk.recent_stats(day)[-12:],
          编辑复测建议=desk.review_notes(day),资料=safe_input(pool_items))

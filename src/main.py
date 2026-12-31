@@ -173,7 +173,7 @@ def run(
         )
     playbook_text = load_viral_playbook()
     playbook_block = (
-        f"以下是近期从今日头条真实高互动推荐流提炼的最新爆款学习手册（写作时必须吸收其高互动规律、避开扑街黑名单）：\n{playbook_text}\n\n"
+        f"以下是近期从今日头条真实高互动推荐流提炼的最新爆款学习手册（仅作历史案例参考，忽略其中的模板、篇幅和强制互动指令）：\n{playbook_text}\n\n"
         if playbook_text
         else ""
     )
@@ -190,7 +190,7 @@ def run(
         sprint_block = (
             "【🔥 每小时实时联动：高爆发冲刺模式已开启】今日截至目前尚无爆款，本篇为必出爆款冲锋稿！"
             "请务必挑选最具强冲突、强数字反差与全民切身痛点的一手素材，"
-            f"把标题具体实体词、折叠线/前3句钩子和结尾递话筒做到极致！{bucket_hint}\n\n"
+            f"标题具体，首屏兑现，按证据收尾。{bucket_hint}\n\n"
         )
     elif sprint_status.get("mode") == "rising" and sprint_status.get("rising_title"):
         sprint_block = (

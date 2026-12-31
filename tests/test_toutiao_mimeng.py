@@ -25,3 +25,23 @@ class ToutiaoSkill(unittest.TestCase):
                               ('苏宁花了50亿元吗',False),('150岁的老字号',False)]:
             issues=check_draft_quality(mode='long',track='hot',title=title,body='')
             self.assertEqual(any('读者年龄' in s for s in issues),blocked)
+
+    def test_direct_answers_and_short_copy(self):
+        title = '商场停车费下月调整，首小时仍免费'
+        for mode in ('long', 'flash'):
+            def issues(body):
+                return check_draft_quality(mode=mode, track='hot', title=title, body=body)
+            self.assertEqual(issues('商场公告写明，下月起停车第一小时免费。超过一小时，每小时收费从两元调到三元。停两小时，多付一元。'), [])
+            for body in ('', '   ', '。。。', title):
+                self.assertTrue(issues(body))
+
+    def test_hooks_and_peer_ranking_are_advisory(self):
+        import json
+        with patch.object(desk.subprocess, 'run') as run:
+            for passed in (True, False):
+                run.return_value.stdout = json.dumps({
+                    'pass': passed, 'beat_peers': False, 'hook_ok': False,
+                    'best_index': 0, 'keywords': ['商场', '停车费']})
+                ok, _, _ = desk.blind_title_check('商场停车费下月调整，首小时仍免费',
+                                                  'long', peer_titles=['同行标题'])
+                self.assertIs(ok, passed)
