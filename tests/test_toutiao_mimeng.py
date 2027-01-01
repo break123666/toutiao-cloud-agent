@@ -23,13 +23,14 @@ class ToutiaoSkill(unittest.TestCase):
 
     def assert_voice_samples(self, prompt):
         refs = desk.ROOT_DIR / 'skills/toutiao-mimeng/references'
-        for name in ('voice-dialogue.md', 'voice-examples.md'):
-            sample = (refs / name).read_text(encoding='utf-8')
-            self.assertTrue(sample.strip())
-            self.assertEqual(prompt.count(sample), 1)
-            self.assertNotIn(sample, desk.editorial_skill())
+        dialogue = (refs / 'voice-dialogue.md').read_text(encoding='utf-8')
+        examples = (refs / 'voice-examples.md').read_text(encoding='utf-8')
+        self.assertEqual(prompt.count(dialogue), 1)
+        self.assertNotIn(dialogue, desk.editorial_skill())
+        for example in examples.split('\n## ')[1:]:
+            self.assertNotIn(example.split('\n', 1)[1].strip(), prompt)
 
-    def test_local_writer_receives_both_samples(self):
+    def test_local_writer_uses_dialogue_without_ai_examples(self):
         with patch.object(desk, 'load_ledger', return_value={'entries': []}), \
              patch.object(desk, 'alpha_slots_for_day', return_value=[]), \
              patch.object(desk.subprocess, 'run') as run:
