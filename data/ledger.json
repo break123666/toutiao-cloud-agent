@@ -1364,6 +1364,29 @@
       "heat_level": "",
       "angle": "从荣耀华为OPPO红米vivo五大品牌2026年发布定价与配置变化切入，拆解两笔隐形账与AI挤占存储成本链条",
       "structure_type": "价格反差破题+五品牌实查+两笔暗账+AI成本源头+国补理性追问"
+    },
+    {
+      "created_at": "2027-01-01T12:27:47+08:00",
+      "slot_id": "2027-01-01:long:desk1930",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "恒大地产宣告破产周期复盘与普通人守钱常识",
+      "title": "连恒大都破产了，有些老掉牙的常识，真的不能忘",
+      "source_urls": [],
+      "output_file": "posts/2027-01/2027-01-01/articles/1227-连恒大都破产了-有些老掉牙的常识-真的不能忘.md",
+      "emailed": false,
+      "strategy_bucket": "fresh_hot",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/82",
+      "direction": "商业周期复盘与普通人避坑常识",
+      "planned_direction": "商业周期复盘与普通人避坑常识",
+      "actual_direction": "商业周期复盘与普通人避坑常识",
+      "planned_pool": "",
+      "actual_pool": "",
+      "value_score": 0,
+      "heat_level": "",
+      "angle": "从2026年12月31日恒大地产宣告破产切入，复盘五年周期起落与当年现在反差，落到三句老掉牙的守钱常识",
+      "structure_type": "今昔反差破题+五年周期复盘+三句老话拆解+温暖收口"
     }
   ]
 }
