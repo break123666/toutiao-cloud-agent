@@ -19,6 +19,24 @@ class ToutiaoSkill(unittest.TestCase):
             self.assertIn('双向对账',system)
             self.assertIn('首屏删稿测试',system)
             self.assertIn('actual_direction',system)
+            self.assert_voice_samples(system)
+
+    def assert_voice_samples(self, prompt):
+        refs = desk.ROOT_DIR / 'skills/toutiao-mimeng/references'
+        for name in ('voice-dialogue.md', 'voice-examples.md'):
+            sample = (refs / name).read_text(encoding='utf-8')
+            self.assertTrue(sample.strip())
+            self.assertEqual(prompt.count(sample), 1)
+            self.assertNotIn(sample, desk.editorial_skill())
+
+    def test_local_writer_receives_both_samples(self):
+        with patch.object(desk, 'load_ledger', return_value={'entries': []}), \
+             patch.object(desk, 'alpha_slots_for_day', return_value=[]), \
+             patch.object(desk.subprocess, 'run') as run:
+            run.return_value.stdout = '{"drafts":[]}'
+            desk.compose(datetime(2027, 1, 1, tzinfo=desk.BJT), desk.SLOTS[0][3],
+                         {}, [], [], None)
+            self.assert_voice_samples(run.call_args.args[0][-1])
 
     def test_reader_age(self):
         for title,blocked in [('５０ 岁的人看苏宁',True),('五十岁看苏宁',True),

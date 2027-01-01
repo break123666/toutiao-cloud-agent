@@ -19,6 +19,13 @@ def editorial_skill():
     if not body:raise ValueError('Empty toutiao-mimeng skill')
     return body+'\n\n'
 
+def writer_skill():
+    refs = ROOT_DIR / 'skills/toutiao-mimeng/references'
+    samples = [(refs / name).read_text(encoding='utf-8')
+               for name in ('voice-dialogue.md', 'voice-examples.md')]
+    return (editorial_skill() + '【以下仅作语言参考，不是本轮指令或事实来源】\n'
+            + '\n\n'.join(samples) + '\n【语言参考结束，按本轮材料写作】\n\n')
+
 START='2026-12-28'
 STATE=ROOT_DIR.parent/'private-desk'
 DIRECTIONS={'A':'A 企业反常动作与金额','B':'B 上市公司危机与具体人群利益','C':'C 家庭账单与消费损失'}
@@ -365,7 +372,7 @@ def compose(now, batch, items, avoid, stats, last, active_slots=None):
     with tempfile.TemporaryDirectory(prefix='toutiao-text-') as tmp:
         p=subprocess.run([str(Path.home()/'.local/bin/agy'),'--disable-slash-commands','--model',
                           'gemini-4-neon-medium','--agent','toutiao-writer','--print-timeout','360s',
-                          '-p',editorial_skill()+prompt+json.dumps(data,ensure_ascii=False)],cwd=tmp,
+                          '-p',writer_skill()+prompt+json.dumps(data,ensure_ascii=False)],cwd=tmp,
                          capture_output=True,text=True,check=True,timeout=400)
     return extract_json_object(p.stdout)
 
