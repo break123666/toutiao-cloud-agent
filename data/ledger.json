@@ -1335,6 +1335,35 @@
       "heat_level": "H3",
       "angle": "从公司命运转向买了它们的人，讲透讲情义套牢心理并给出陌生人测试等三个防身方法论",
       "structure_type": "套牢心理调侃+绿地金科共鸣+2026大A账单+三个笨办法+体面结尾"
+    },
+    {
+      "created_at": "2027-01-01T11:02:05+08:00",
+      "slot_id": "2027-01-01:long:desk1130",
+      "author": "local-antigravity",
+      "mode": "long",
+      "track": "hot",
+      "topic": "2026国产手机集体涨价与配置做减法消费调查",
+      "title": "2026年手机越卖越贵，华为荣耀OPPO为何反倒减配？",
+      "source_urls": [
+        "https://www.bjnews.com.cn/detail/1796252671189688.html",
+        "https://www.ithome.com/0/848/686.htm",
+        "https://www.ithome.com/0/937/959.htm",
+        "https://www.vivo.com.cn/vivo/param/y50",
+        "https://www.vivo.com.cn/vivo/param/y60"
+      ],
+      "output_file": "posts/2027-01/2027-01-01/articles/1101-2026年手机越卖越贵-华为荣耀OPPO为何反倒减配.md",
+      "emailed": false,
+      "strategy_bucket": "fresh_hot",
+      "issue_url": "https://github.com/break123666/toutiao-cloud-agent/issues/81",
+      "direction": "消费商业调查",
+      "planned_direction": "消费商业调查",
+      "actual_direction": "消费商业调查",
+      "planned_pool": "",
+      "actual_pool": "",
+      "value_score": 0,
+      "heat_level": "",
+      "angle": "从荣耀华为OPPO红米vivo五大品牌2026年发布定价与配置变化切入，拆解两笔隐形账与AI挤占存储成本链条",
+      "structure_type": "价格反差破题+五品牌实查+两笔暗账+AI成本源头+国补理性追问"
     }
   ]
 }
