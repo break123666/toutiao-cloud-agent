@@ -289,12 +289,12 @@ def save_ledger(path: Path, data: dict[str, Any]) -> None:
 
 
 def _extract_entry_date(entry: dict[str, Any]) -> str:
-    created_at = str(entry.get("created_at") or "").strip()
-    if len(created_at) >= 10 and created_at[4] == "-" and created_at[7] == "-":
-        return created_at[:10]
     slot_id = str(entry.get("slot_id") or "").strip()
     if len(slot_id) >= 10 and slot_id[4] == "-" and slot_id[7] == "-":
         return slot_id[:10]
+    created_at = str(entry.get("created_at") or "").strip()
+    if len(created_at) >= 10 and created_at[4] == "-" and created_at[7] == "-":
+        return created_at[:10]
     return datetime.now(BJT).strftime("%Y-%m-%d")
 
 
